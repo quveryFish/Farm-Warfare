@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Розставляє по карті звичайних тварин, серед яких ховаються гравці.
-// Висота об'єкта - це рівень підлоги, по якій вони ходять.
+// Ходять вони по Terrain, а якщо його в сцені немає - по рівній підлозі на висоті цього об'єкта.
 public class AnimalHerd : MonoBehaviour
 {
     [SerializeField] private GameCatalog catalog;
@@ -27,13 +27,20 @@ public class AnimalHerd : MonoBehaviour
         return Mathf.Abs(local.x) < area.x / 2f && Mathf.Abs(local.z) < area.y / 2f;
     }
 
-    // Випадкове вільне місце на підлозі
+    public float GroundHeight(Vector3 point)
+    {
+        Terrain ground = Terrain.activeTerrain;
+        return ground != null ? ground.transform.position.y + ground.SampleHeight(point) : transform.position.y;
+    }
+
+    // Випадкове вільне місце на землі
     public bool FindPlace(out Vector3 place)
     {
         const float radius = 0.8f;
         for (int i = 0; i < 40; i++)
         {
             place = transform.position + new Vector3(Random.Range(-area.x, area.x) / 2f, 0f, Random.Range(-area.y, area.y) / 2f);
+            place.y = GroundHeight(place);
             if (!Physics.CheckSphere(place + Vector3.up * (radius + 0.1f), radius)) return true;
         }
         place = default;

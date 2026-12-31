@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Справжня тварина, серед яких ховаються гравці: гуляє, їсть, лежить, тікає від пострілів.
-// Створює їх AnimalHerd. Ходять лише по рівній підлозі, пандуси й сходи оминають.
+// Створює їх AnimalHerd. Ходять лише по землі, пандуси й сходи оминають.
 [RequireComponent(typeof(AnimalModel), typeof(Rigidbody), typeof(Health))]
 public class AnimalNpc : MonoBehaviour
 {
@@ -104,7 +104,9 @@ public class AnimalNpc : MonoBehaviour
         if (!walking || speed <= 0f) return;
 
         rb.MoveRotation(model.Turn(rb.rotation, toTarget, dt));
-        rb.MovePosition(rb.position + toTarget.normalized * Mathf.Min(speed * dt, toTarget.magnitude));
+        Vector3 next = rb.position + toTarget.normalized * Mathf.Min(speed * dt, toTarget.magnitude);
+        next.y = herd.GroundHeight(next);
+        rb.MovePosition(next);
     }
 
     private void ChooseNext()
@@ -155,8 +157,8 @@ public class AnimalNpc : MonoBehaviour
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {
-            // Нульова відстань - уже торкаємось, тоді даємо відійти
-            if (Hits[i].rigidbody != rb && Hits[i].distance > 0f) return true;
+            // Нульова відстань - уже торкаємось, тоді даємо відійти. Пагорб землі не перешкода
+            if (Hits[i].rigidbody != rb && Hits[i].distance > 0f && !(Hits[i].collider is TerrainCollider)) return true;
         }
         return false;
     }

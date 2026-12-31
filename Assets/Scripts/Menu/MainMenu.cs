@@ -12,7 +12,7 @@ public class MainMenu : MonoBehaviour
 
     [SerializeField] private GameCatalog catalog;
     [SerializeField] private MenuStage stage;
-    [SerializeField] private string gameScene = "SampleScene";
+    [SerializeField] private string gameScene = "Farm";
 
     private VisualElement root;
     private VisualElement characters;
