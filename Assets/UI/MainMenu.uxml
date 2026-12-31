@@ -1,0 +1,32 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Settings" src="Settings.uxml" />
+    <ui:VisualElement class="screen">
+        <ui:VisualElement class="nav">
+            <ui:Label text="FARM WARFARE" class="title" />
+            <ui:Button name="playButton" text="Грати" class="nav-button play" />
+            <ui:Button name="characterButton" text="Персонаж" class="nav-button" />
+            <ui:Button name="weaponButton" text="Зброя" class="nav-button" />
+            <ui:Button name="settingsButton" text="Налаштування" class="nav-button" />
+            <ui:VisualElement class="spacer" />
+            <ui:Button name="quitButton" text="Вийти" class="nav-button" />
+        </ui:VisualElement>
+        <ui:VisualElement name="stageArea" class="stage-area" />
+        <ui:VisualElement class="panel">
+            <ui:VisualElement name="characterPage" class="page">
+                <ui:Label text="Вибери персонажа" class="heading" />
+                <ui:VisualElement name="characters" class="row" />
+            </ui:VisualElement>
+            <ui:ScrollView name="weaponPage" mode="Vertical" horizontal-scroller-visibility="Hidden" class="page hidden">
+                <ui:Label text="Вибери зброю" class="heading" />
+                <ui:VisualElement name="slots" class="row" />
+                <ui:VisualElement name="weapons" class="row" />
+                <ui:VisualElement name="mods" />
+                <ui:VisualElement name="stats" class="stats" />
+            </ui:ScrollView>
+            <ui:Instance name="settingsPage" template="Settings" class="page hidden" />
+        </ui:VisualElement>
+        <ui:VisualElement name="loading" class="overlay hidden">
+            <ui:Label text="Завантаження..." />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
