@@ -82,6 +82,25 @@ public class AnimalModel : MonoBehaviour
         foreach (Collider item in GetComponentsInChildren<Collider>()) item.enabled = solid;
     }
 
+    // Копія в тій самій позі, якою далі керує фізика
+    public Ragdoll MakeRagdoll()
+    {
+        AnimalModel copy = Instantiate(this, transform.position, transform.rotation);
+        copy.enabled = false;
+        return copy.LoosenBody();
+    }
+
+    private Ragdoll LoosenBody()
+    {
+        Ragdoll doll = Ragdoll.On(gameObject);
+        Rigidbody chest = doll.Add(body.transform, 20f);
+        doll.Join(head, chest, 4f, 40f, 40f, 35f);
+        doll.Join(tail, chest, 1f, 50f, 50f, 40f);
+        foreach (Transform leg in legs) doll.Join(leg, chest, 2f, 60f, 60f, 20f);
+        foreach (Transform wing in wings) doll.Join(wing, chest, 1f, 20f, 20f, 60f);
+        return doll;
+    }
+
     // Повертає тварину мордою в напрямку руху
     public Quaternion Turn(Quaternion rotation, Vector3 direction, float dt)
     {

@@ -38,8 +38,10 @@ public class Pl_vault : MonoBehaviour
     private GUIStyle promptStyle;
 
     public bool IsVaulting { get; private set; }
-    // Від 0 до 1, для нахилу камери та майбутніх анімацій
+    // Від 0 до 1, для нахилу камери та анімації тіла
     public float Progress { get; private set; }
+    // Верх перешкоди навпроти гравця, туди тіло спирається рукою
+    public Vector3 HandPoint { get; private set; }
     public bool PromptVisible { get; set; }
 
     private void Awake()
@@ -75,6 +77,8 @@ public class Pl_vault : MonoBehaviour
         float height = top.point.y - feet.y;
         if (height < minHeight || height > maxHeight || top.normal.y < 0.7f) return false;
         crest = top.point.y + TopClearance;
+        Vector3 edge = top.point + into * 0.08f;
+        HandPoint = edge + Vector3.Cross(into, Vector3.up) * 0.3f;
 
         // 3. Товщина: йдемо вглиб, доки під нами є верх
         float thickness = 0.05f;
@@ -146,6 +150,15 @@ public class Pl_vault : MonoBehaviour
         rb.position = position;
         rb.linearVelocity = exitVelocity;
         IsVaulting = false;
+    }
+
+    // Гравця вбито посеред перелізання
+    public void Cancel()
+    {
+        PromptVisible = false;
+        if (!IsVaulting) return;
+        IsVaulting = false;
+        rb.isKinematic = false;
     }
 
     private bool IsFree(Vector3 feet, float bodyHeight)

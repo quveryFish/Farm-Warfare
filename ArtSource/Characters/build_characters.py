@@ -3,7 +3,7 @@
 blender --background --factory-startup --python build_characters.py -- <папка Assets/Characters> <папка прев'ю>
 
 Координати як у Unity: x - вправо, y - вгору, z - вперед, метри, ноги на y = 0.
-Частини тварини: Body, Head, Tail, UpperArmR/L, LowerArmR/L. Руки змодельовані
+Частини тварини: Body, Head, Tail, UpperArmR/L, LowerArmR/L, ThighR/L, ShinR/L, FootR/L. Руки змодельовані
 витягнутими вперед, а в гру їх ставить CharacterModel, тому зброю тримає будь-яка тварина.
 Кольори всіх матеріалів - у COLORS, скрипт записує їх у colors.txt для Unity.
 """
@@ -158,13 +158,22 @@ def wing(mat, tip):
     return build
 
 
-def legs(x, top, r0, r1, mat, foot, paint=None, z=0.0):
-    for side in (-1, 1):
-        if r0 > 0.05:
-            blob(mat, (side * x, top * 0.88, z), (r0 * 1.12, top * 0.24, r0 * 1.25), paint=paint)
-        tube(mat, [(side * x, top * 0.9, z, r0 * 0.9), (side * x, top * 0.5, z + 0.01, (r0 + r1) / 2), (side * x, 0.075 if r0 > 0.05 else 0.02, z, r1)], paint=paint)
-        foot(side * x, z, r1)
-
+def legs(x, top, r0, r1, mat, foot, paint=None, sock=None):
+    """Стегно, гомілка і ступня окремо: їх переставляє CharacterModel."""
+    hip, knee, ankle = top * 0.9, top * 0.5, 0.075 if r0 > 0.05 else 0.02
+    middle = (r0 + r1) / 2
+    for name, side in (("R", 1), ("L", -1)):
+        with group("Thigh" + name, hip, 0, side * x):
+            if r0 > 0.05:
+                blob(mat, (side * x, top * 0.88, 0), (r0 * 1.12, top * 0.24, r0 * 1.25), paint=paint)
+            tube(mat, [(side * x, hip, 0, r0 * 0.9), (side * x, knee, 0, middle)], paint=paint)
+        with group("Shin" + name, knee, 0, side * x):
+            blob(mat, (side * x, knee, 0), middle * 1.02, paint=paint)
+            tube(mat, [(side * x, knee, 0, middle), (side * x, ankle, 0, r1)], paint=paint)
+            if sock:
+                tube(sock, [(side * x, top * 0.33, 0, r1 * 1.18), (side * x, 0.1, 0, r1 * 1.2)])
+        with group("Foot" + name, ankle, 0, side * x):
+            foot(side * x, 0.0, r1)
 
 def hoof_foot(mat, split=True):
     def build(x, z, r):
@@ -216,9 +225,7 @@ def pig():
 
 
 def horse():
-    legs(0.115, 0.85, 0.11, 0.065, "Horse_Fur", hoof_foot("Horse_Hoof", False))
-    for side in (-1, 1):
-        tube("Horse_Light", [(side * 0.115, 0.28, 0.005, 0.077), (side * 0.115, 0.1, 0.0, 0.078)])
+    legs(0.115, 0.85, 0.11, 0.065, "Horse_Fur", hoof_foot("Horse_Hoof", False), sock="Horse_Light")
     blob("Horse_Fur", (0, 1.08, 0), (0.25, 0.38, 0.215), sub=3)
     blob("Horse_Light", (0, 1.05, 0.06), (0.17, 0.28, 0.175), sub=3)
     arms((0.235, 1.27, 0.03), 0.28, 0.066, "Horse_Fur", round_hoof("Horse_Hoof"))

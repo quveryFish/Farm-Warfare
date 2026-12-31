@@ -147,6 +147,17 @@ public class Pl_weapons : MonoBehaviour
         ReleaseMovement();
     }
 
+    // Нове життя починається з повними магазинами
+    public void Refill()
+    {
+        foreach (Slot slot in slots)
+        {
+            slot.Ammo = slot.Data.magazineSize;
+            slot.Reserve = slot.Data.reserveAmmo;
+        }
+        LastAttackTime = float.NegativeInfinity;
+    }
+
     private void OnEnable()
     {
         SetActionsEnabled(true);
@@ -330,7 +341,7 @@ public class Pl_weapons : MonoBehaviour
 
             if (!data.suppressed) effects.ShowTracer(muzzle, hit.point);
             float distance = Vector3.Distance(eye.position, hit.point);
-            if (!ApplyDamage(hit.collider, data.DamageAt(distance), ref totalDamage, ref anyHead, ref killed))
+            if (!ApplyDamage(hit, direction, data.DamageAt(distance), ref totalDamage, ref anyHead, ref killed))
                 effects.ShowImpact(hit.point, hit.normal);
         }
 
@@ -357,7 +368,7 @@ public class Pl_weapons : MonoBehaviour
         float totalDamage = 0f;
         bool head = false;
         bool killed = false;
-        if (ApplyDamage(hit.collider, data.damage, ref totalDamage, ref head, ref killed))
+        if (ApplyDamage(hit, eye.forward, data.damage, ref totalDamage, ref head, ref killed))
         {
             if (totalDamage > 0f) HitLanded?.Invoke(totalDamage, head, killed);
         }
@@ -365,8 +376,9 @@ public class Pl_weapons : MonoBehaviour
     }
 
     // Повертає false, якщо це не жива ціль, а стіна чи підлога
-    private bool ApplyDamage(Collider target, float damage, ref float total, ref bool anyHead, ref bool killed)
+    private bool ApplyDamage(RaycastHit hit, Vector3 direction, float damage, ref float total, ref bool anyHead, ref bool killed)
     {
+        Collider target = hit.collider;
         Health health = target.GetComponentInParent<Health>();
         if (health == null) return false;
         if (health.IsDead) return true;
@@ -376,7 +388,7 @@ public class Pl_weapons : MonoBehaviour
 
         total += damage;
         anyHead |= head;
-        killed |= health.TakeDamage(damage);
+        killed |= health.TakeDamage(damage, hit.point, direction);
         return true;
     }
 

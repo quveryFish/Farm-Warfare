@@ -201,7 +201,7 @@ public class Pl_move : MonoBehaviour
 
         if (rb.position.y < respawnBelowY)
         {
-            Respawn();
+            Respawn(spawnPosition);
             return;
         }
 
@@ -400,10 +400,15 @@ public class Pl_move : MonoBehaviour
         return Vector3.ProjectOnPlane(direction, groundNormal).normalized;
     }
 
-    private void Respawn()
+    public Vector3 SpawnPosition => spawnPosition;
+
+    public void Respawn(Vector3 position)
     {
         StopSlide();
-        rb.position = spawnPosition;
+        sprintToggled = false;
+        IsGrounded = false;
+        Rooted = false;
+        transform.position = rb.position = position;
         rb.linearVelocity = Vector3.zero;
     }
 }

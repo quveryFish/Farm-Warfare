@@ -19,7 +19,7 @@ public class Pl_disguiseHud : MonoBehaviour
 
     private void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint || look.MenuOpen) return;
+        if (Event.current.type != EventType.Repaint || look.MenuOpen || !disguise.enabled) return;
 
         string text;
         if (disguise.IsAnimal) text = AnimalKeys;

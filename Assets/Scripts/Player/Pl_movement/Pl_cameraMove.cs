@@ -65,6 +65,10 @@ public class Pl_cameraMove : MonoBehaviour
 
     // Горизонтальний напрямок погляду, відносно нього рухається гравець
     public float Yaw { get; private set; }
+    // Нахил погляду разом із віддачею, додатний - униз
+    public float Pitch { get; private set; }
+    // Камера крутиться навколо цього місця, а не навколо гравця (його тіло після смерті)
+    public Rigidbody Follow { get; set; }
     // Відкрите меню: курсор вільний, а кліки не захоплюють його назад
     public bool MenuOpen { get; private set; }
 
@@ -177,8 +181,8 @@ public class Pl_cameraMove : MonoBehaviour
     {
         // Легкий нахил голови під час перелізання
         float roll = vault.IsVaulting ? Mathf.Sin(vault.Progress * Mathf.PI) * vaultTilt : 0f;
-        float shownPitch = Mathf.Clamp(pitch - recoil.y, -maxPitch, maxPitch);
-        transform.localRotation = Quaternion.Euler(shownPitch, Yaw + recoil.x, roll);
+        Pitch = Mathf.Clamp(pitch - recoil.y, -maxPitch, maxPitch);
+        transform.localRotation = Quaternion.Euler(Pitch, Yaw + recoil.x, roll);
         model.localRotation = Quaternion.Euler(0f, Yaw, 0f);
     }
 
@@ -191,6 +195,11 @@ public class Pl_cameraMove : MonoBehaviour
         if (thirdPerson > 0f)
         {
             Vector3 pivot = Vector3.up * (playerMove.FeetHeight + orbitHeight);
+            if (Follow != null)
+            {
+                Vector3 middle = Follow.transform.TransformPoint(Follow.centerOfMass);
+                pivot = transform.parent.InverseTransformPoint(middle) + Vector3.up * orbitHeight;
+            }
             Vector3 back = transform.localRotation * Vector3.back;
             float free = FreeDistance(transform.parent.TransformPoint(pivot), back);
             // До стіни камера під'їжджає одразу, а назад відходить плавно

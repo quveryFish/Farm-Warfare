@@ -103,6 +103,7 @@ public class Pl_disguise : MonoBehaviour
         bool active = Cursor.lockState == CursorLockMode.Locked && !look.MenuOpen;
         bool ready = active && wasActive;
         wasActive = active;
+        MoveStanding();
 
         switch (form)
         {
@@ -115,7 +116,6 @@ public class Pl_disguise : MonoBehaviour
                 if (progress >= 1f) BecomeArmed();
                 break;
             case Form.Armed:
-                standing.Crouching = move.CrouchOffset > 0f;
                 if (weapons.CurrentSlot != heldSlot) Hold(weapons.CurrentSlot);
                 if (ready && hideAction.WasPressedThisFrame() && CanHide()) StartHiding();
                 break;
@@ -161,6 +161,40 @@ public class Pl_disguise : MonoBehaviour
         animal.transform.localRotation = Quaternion.FromToRotation(Vector3.up, slope) * heading;
     }
 
+    // Передає моделі зі зброєю, як рухається гравець
+    private void MoveStanding()
+    {
+        Quaternion toLook = Quaternion.Euler(0f, -look.Yaw, 0f);
+        standing.Velocity = toLook * rb.linearVelocity;
+        standing.GroundNormal = toLook * move.GroundNormal;
+        standing.Airborne = !move.IsGrounded && !vault.IsVaulting;
+        standing.Sliding = move.IsSliding;
+        standing.Crouching = form == Form.Armed && !vault.IsVaulting && move.CrouchOffset > 0f;
+        standing.Sprinting = form == Form.Armed && move.IsSprinting;
+        standing.Aim = weapons.AimProgress;
+        standing.Pitch = form == Form.Armed ? look.Pitch : 0f;
+        standing.Vault = vault.IsVaulting ? vault.Progress : -1f;
+        standing.VaultHand = vault.HandPoint;
+    }
+
+    // Гравця вбито: замість моделі лишається тіло, яким керує фізика
+    public Ragdoll Die()
+    {
+        Ragdoll body = standing.gameObject.activeSelf ? standing.MakeRagdoll() : animal.MakeRagdoll();
+        weapons.Holster();
+        standing.gameObject.SetActive(false);
+        animal.gameObject.SetActive(false);
+        enabled = false;
+        return body;
+    }
+
+    public void Revive()
+    {
+        enabled = true;
+        lying = false;
+        BecomeAnimal();
+    }
+
     private bool CanHide()
     {
         return HideCooldown <= 0f && move.IsGrounded && !move.IsSliding && !vault.IsVaulting;
@@ -192,7 +226,6 @@ public class Pl_disguise : MonoBehaviour
     {
         form = Form.Hiding;
         progress = 0f;
-        standing.Crouching = false;
         weapons.Holster();
         animal.transform.localRotation = Quaternion.Euler(0f, look.Yaw, 0f);
         ShowTransition(1f);
