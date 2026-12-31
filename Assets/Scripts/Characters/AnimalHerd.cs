@@ -1,0 +1,48 @@
+using UnityEngine;
+
+// Розставляє по карті звичайних тварин, серед яких ховаються гравці.
+// Висота об'єкта - це рівень підлоги, по якій вони ходять.
+public class AnimalHerd : MonoBehaviour
+{
+    [SerializeField] private GameCatalog catalog;
+    [Tooltip("Скільки тварин кожного виду")]
+    [SerializeField] private int perKind = 3;
+    [Tooltip("Розмір ділянки по x і z")]
+    [SerializeField] private Vector2 area = new Vector2(56f, 56f);
+
+    private void Start()
+    {
+        foreach (CharacterData character in catalog.characters)
+        for (int i = 0; i < perKind; i++)
+        {
+            if (!FindPlace(out Vector3 place)) continue;
+            AnimalModel animal = Instantiate(character.animal, place, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), transform);
+            animal.gameObject.AddComponent<AnimalNpc>().Begin(this);
+        }
+    }
+
+    public bool Contains(Vector3 point)
+    {
+        Vector3 local = point - transform.position;
+        return Mathf.Abs(local.x) < area.x / 2f && Mathf.Abs(local.z) < area.y / 2f;
+    }
+
+    // Випадкове вільне місце на підлозі
+    public bool FindPlace(out Vector3 place)
+    {
+        const float radius = 0.8f;
+        for (int i = 0; i < 40; i++)
+        {
+            place = transform.position + new Vector3(Random.Range(-area.x, area.x) / 2f, 0f, Random.Range(-area.y, area.y) / 2f);
+            if (!Physics.CheckSphere(place + Vector3.up * (radius + 0.1f), radius)) return true;
+        }
+        place = default;
+        return false;
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.green;
+        Gizmos.DrawWireCube(transform.position, new Vector3(area.x, 0.1f, area.y));
+    }
+}

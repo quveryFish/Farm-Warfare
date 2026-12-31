@@ -53,7 +53,7 @@ public class Pl_weaponHud : MonoBehaviour
 
     private void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint) return;
+        if (Event.current.type != EventType.Repaint || weapons.Holstered) return;
         CreateStyles();
 
         float scale = Screen.height / 1080f;

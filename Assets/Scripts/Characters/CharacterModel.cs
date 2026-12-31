@@ -4,6 +4,10 @@ using UnityEngine;
 // Руки самі тягнуться до місць хвату, тому підходить будь-яка зброя.
 public class CharacterModel : MonoBehaviour
 {
+    // Наскільки нижчою стає тварина, коли присідає
+    private const float CrouchScale = 0.6f;
+
+    [SerializeField] private Transform body;
     [SerializeField] private Transform head;
     [SerializeField] private Transform tail;
     [SerializeField] private Transform upperArmR;
@@ -15,12 +19,23 @@ public class CharacterModel : MonoBehaviour
 
     private WeaponModel weapon;
     private float armLength;
+    private float crouchWeight;
     private Vector3 gripRest;
+    private Vector3 headRest;
+    private Vector3 tailRest;
+    private Vector3 shoulderR;
+    private Vector3 shoulderL;
+
+    public bool Crouching { get; set; }
 
     private void Awake()
     {
         armLength = Vector3.Distance(upperArmR.localPosition, lowerArmR.localPosition);
         gripRest = grip.localPosition;
+        headRest = head.localPosition;
+        tailRest = tail.localPosition;
+        shoulderR = upperArmR.localPosition;
+        shoulderL = upperArmL.localPosition;
     }
 
     public void Hold(WeaponData data, AttachmentData[] fitted)
@@ -39,7 +54,15 @@ public class CharacterModel : MonoBehaviour
     private void Animate()
     {
         float time = Time.time;
-        grip.localPosition = gripRest + Vector3.up * (Mathf.Sin(time * 1.8f) * 0.006f);
+        crouchWeight = Mathf.MoveTowards(crouchWeight, Crouching ? 1f : 0f, Time.deltaTime * 8f);
+        // Стискається лише тулуб, решта частин опускається разом із ним
+        var squat = new Vector3(1f, Mathf.Lerp(1f, CrouchScale, Mathf.SmoothStep(0f, 1f, crouchWeight)), 1f);
+        body.localScale = squat;
+        head.localPosition = Vector3.Scale(headRest, squat);
+        tail.localPosition = Vector3.Scale(tailRest, squat);
+        upperArmR.localPosition = Vector3.Scale(shoulderR, squat);
+        upperArmL.localPosition = Vector3.Scale(shoulderL, squat);
+        grip.localPosition = Vector3.Scale(gripRest, squat) + Vector3.up * (Mathf.Sin(time * 1.8f) * 0.006f);
         head.localRotation = Quaternion.Euler(Mathf.Sin(time * 0.9f) * 2.5f, Mathf.Sin(time * 0.55f) * 9f, Mathf.Sin(time * 0.7f) * 2f);
         tail.localRotation = Quaternion.Euler(0f, Mathf.Sin(time * 3.2f) * 14f, 0f);
 

@@ -145,4 +145,5 @@ def main():
         save(name, x, peak)
 
 
-main()
+if __name__ == "__main__":
+    main()

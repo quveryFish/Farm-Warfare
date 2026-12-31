@@ -332,6 +332,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 56d01696e417eec45928d6e9e5dd8959, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterModel
+  body: {fileID: 8182932732335744859}
   head: {fileID: 8877758647794298218}
   tail: {fileID: 2739583096469018476}
   upperArmR: {fileID: 2669993686725443172}

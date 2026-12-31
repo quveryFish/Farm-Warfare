@@ -44,6 +44,10 @@ public class Pl_move : MonoBehaviour
     [SerializeField] private float slideSlopeAcceleration = 45f;
     [SerializeField] private float maxSlideSpeed = 18f;
 
+    [Header("У вигляді тварини")]
+    [SerializeField] private float animalAcceleration = 10f;
+    [SerializeField] private float animalJumpHeight = 0.6f;
+
     [Header("Поверхня")]
     [SerializeField] private float maxSlopeAngle = 50f;
     [SerializeField] private LayerMask groundMask = Physics.DefaultRaycastLayers;
@@ -73,17 +77,37 @@ public class Pl_move : MonoBehaviour
     private float currentSlideSpeed;
     private float slideCooldownTimer;
 
+    private bool animalForm;
+    private float animalWalkSpeed;
+    private float animalRunSpeed;
+
     private float standHeight;
     private Vector3 standCenter;
     private Vector3 spawnPosition;
 
     public bool IsGrounded { get; private set; }
+    public Vector3 GroundNormal => groundNormal;
     public bool IsCrouching { get; private set; }
     public bool IsSliding { get; private set; }
     // Керує зброя: важка сповільнює, а прицілювання не дає бігти
     public bool SprintBlocked { get; set; }
     public float SpeedMultiplier { get; set; } = 1f;
     public bool IsSprinting => sprintToggled && !SprintBlocked && !IsCrouching && !IsSliding && moveInput.y > 0.1f;
+
+    // Вигляд тварини: капсула низька, ходимо повільно, без перелізання та ковзання. Керує Pl_disguise
+    public bool AnimalForm
+    {
+        get => animalForm;
+        set
+        {
+            animalForm = value;
+            sprintToggled = false;
+        }
+    }
+    // Тварина їсть або лежить, тому стоїть на місці
+    public bool Rooted { get; set; }
+    // Висота підошов відносно центру гравця
+    public float FeetHeight => standCenter.y - standHeight / 2f;
 
     // Наскільки капсула зараз нижча за повний зріст
     public float CrouchOffset => standHeight - capsule.height;
@@ -116,6 +140,12 @@ public class Pl_move : MonoBehaviour
         jumpAction = inputActions.FindAction("Player/Jump", true);
         sprintAction = inputActions.FindAction("Player/Sprint", true);
         crouchAction = inputActions.FindAction("Player/Crouch", true);
+    }
+
+    public void SetAnimalSpeed(float walk, float run)
+    {
+        animalWalkSpeed = walk;
+        animalRunSpeed = run;
     }
 
     private void OnEnable()
@@ -153,6 +183,7 @@ public class Pl_move : MonoBehaviour
         // Натискання запам'ятовуємо, щоб FixedUpdate його не пропустив
         if (jumpAction.WasPressedThisFrame()) jumpBufferTimer = jumpBufferTime;
         if (crouchAction.WasPressedThisFrame()) slideBufferTimer = 0.2f;
+        if (Rooted) moveInput = Vector2.zero;
     }
 
     private void FixedUpdate()
@@ -194,9 +225,9 @@ public class Pl_move : MonoBehaviour
         else if (IsGrounded) velocity = GroundVelocity(velocity, wishDirection, dt);
         else velocity = AirVelocity(velocity, wishDirection, dt);
 
-        if (jumpBufferTimer > 0f && coyoteTimer > 0f && CanStand())
+        if (jumpBufferTimer > 0f && coyoteTimer > 0f && (AnimalForm || CanStand()))
         {
-            velocity.y = Mathf.Sqrt(2f * riseGravity * jumpHeight);
+            velocity.y = Mathf.Sqrt(2f * riseGravity * (AnimalForm ? animalJumpHeight : jumpHeight));
             jumpBufferTimer = 0f;
             coyoteTimer = 0f;
             ignoreGroundTimer = JumpGroundIgnoreTime;
@@ -215,7 +246,7 @@ public class Pl_move : MonoBehaviour
     private bool TryVault()
     {
         Vector3 lookDirection = Quaternion.Euler(0f, look.Yaw, 0f) * Vector3.forward;
-        bool allowed = IsGrounded && !IsSliding && moveInput.y > -0.1f;
+        bool allowed = !AnimalForm && IsGrounded && !IsSliding && moveInput.y > -0.1f;
         Vector3 end = default;
         float crest = 0f;
         bool found = allowed && vault.FindVault(lookDirection, crouchHeight, out end, out crest);
@@ -234,7 +265,8 @@ public class Pl_move : MonoBehaviour
     private Vector3 GroundVelocity(Vector3 velocity, Vector3 wishDirection, float dt)
     {
         float speed = moveSpeed;
-        if (IsCrouching) speed = crouchSpeed;
+        if (AnimalForm) speed = AnimalSpeed;
+        else if (IsCrouching) speed = crouchSpeed;
         else if (IsSprinting) speed = moveSpeed * sprintMultiplier;
         speed *= SpeedMultiplier;
 
@@ -242,8 +274,11 @@ public class Pl_move : MonoBehaviour
         Vector3 current = Vector3.ProjectOnPlane(velocity, groundNormal);
         Vector3 target = AlongGround(wishDirection) * (speed * wishDirection.magnitude);
         float rate = moveInput.sqrMagnitude > 0.01f ? groundAcceleration : groundDeceleration;
+        if (AnimalForm) rate = animalAcceleration;
         return Vector3.MoveTowards(current, target, rate * dt);
     }
+
+    private float AnimalSpeed => sprintToggled ? animalRunSpeed : animalWalkSpeed;
 
     private Vector3 AirVelocity(Vector3 velocity, Vector3 wishDirection, float dt)
     {
@@ -253,6 +288,7 @@ public class Pl_move : MonoBehaviour
         if (moveInput.sqrMagnitude > 0.01f)
         {
             float speed = IsSprinting ? moveSpeed * sprintMultiplier : moveSpeed;
+            if (AnimalForm) speed = AnimalSpeed;
             speed = Mathf.Max(speed * SpeedMultiplier, horizontal.magnitude - airDrag * dt);
             horizontal = Vector3.MoveTowards(horizontal, wishDirection * speed, airAcceleration * dt);
         }
@@ -304,7 +340,8 @@ public class Pl_move : MonoBehaviour
 
     private void UpdateCrouch()
     {
-        if (crouchHeld) SetCrouch(true);
+        // Капсула тварини така сама, як у того, хто присів, тож потім завжди є місце хоча б присісти
+        if (AnimalForm || crouchHeld) SetCrouch(true);
         else if (IsCrouching && CanStand()) SetCrouch(false);
     }
 

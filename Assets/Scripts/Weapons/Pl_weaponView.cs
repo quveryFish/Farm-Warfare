@@ -150,16 +150,27 @@ public class Pl_weaponView : MonoBehaviour
         GameObject hands = weapons.Character.hands;
         right = new WeaponHand(hands, arms.transform, false, rightElbow);
         left = new WeaponHand(hands, arms.transform, true, leftElbow);
+        ViewerFilter.Add(arms, eye.GetComponent<Camera>(), true);
+    }
+
+    // Порожні лапи: гравець удає тварину
+    public void Hide()
+    {
+        if (active != null) active.Root.SetActive(false);
+        active = null;
+        arms.SetActive(false);
     }
 
     public void Show(WeaponData weapon, AttachmentData[] fitted)
     {
+        arms.SetActive(true);
         if (active != null) active.Root.SetActive(false);
         data = weapon;
         if (!models.TryGetValue(weapon, out active))
         {
             active = new WeaponModel(weapon, transform);
             active.Fit(fitted);
+            ViewerFilter.Add(active.Root, eye.GetComponent<Camera>(), true);
             models.Add(weapon, active);
         }
         active.Root.SetActive(true);

@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Погляд від першої особи: поворот, висота очей і FOV.
+// Погляд гравця: поворот, висота очей і FOV. Зі зброєю - від першої особи, у вигляді тварини - від третьої.
 // Rigidbody гравця не обертається: якщо крутити його через transform,
 // ламається інтерполяція і картинка смикається. Крутяться лише камера та модель.
 public class Pl_cameraMove : MonoBehaviour
@@ -52,6 +52,15 @@ public class Pl_cameraMove : MonoBehaviour
     private float userGamepad;
     private float fovVelocity;
     private float standEyeHeight;
+    private float eyeHeight;
+
+    // Третя особа: 0 - камера в очах, 1 - позаду тварини
+    private const float OrbitRadius = 0.2f;
+    private readonly RaycastHit[] orbitHits = new RaycastHit[16];
+    private float thirdPerson;
+    private float orbitHeight;
+    private float orbitDistance;
+    private float shownDistance;
     private float eyeVelocity;
 
     // Горизонтальний напрямок погляду, відносно нього рухається гравець
@@ -65,7 +74,7 @@ public class Pl_cameraMove : MonoBehaviour
         vault = playerMove.GetComponent<Pl_vault>();
         ApplySettings();
         baseFov = normalFov;
-        standEyeHeight = transform.localPosition.y;
+        standEyeHeight = eyeHeight = transform.localPosition.y;
         Yaw = transform.eulerAngles.y;
         lookAction = inputActions.FindAction("Player/Look", true);
     }
@@ -97,7 +106,7 @@ public class Pl_cameraMove : MonoBehaviour
         if (Cursor.lockState == CursorLockMode.Locked) UpdateLook();
         UpdateRecoil();
         ApplyRotation();
-        UpdateEyeHeight();
+        UpdatePosition();
         UpdateFov();
     }
 
@@ -111,6 +120,14 @@ public class Pl_cameraMove : MonoBehaviour
     {
         aimProgress = progress;
         aimFov = fov;
+    }
+
+    // height - на якій висоті над землею центр обертання камери
+    public void SetThirdPerson(float weight, float height, float distance)
+    {
+        thirdPerson = weight;
+        orbitHeight = height;
+        orbitDistance = distance;
     }
 
     public void SetMenuOpen(bool open)
@@ -165,12 +182,35 @@ public class Pl_cameraMove : MonoBehaviour
         model.localRotation = Quaternion.Euler(0f, Yaw, 0f);
     }
 
-    private void UpdateEyeHeight()
+    private void UpdatePosition()
     {
-        Vector3 position = transform.localPosition;
         float target = standEyeHeight - playerMove.CrouchOffset;
-        position.y = Mathf.SmoothDamp(position.y, target, ref eyeVelocity, crouchSmoothTime);
+        eyeHeight = Mathf.SmoothDamp(eyeHeight, target, ref eyeVelocity, crouchSmoothTime);
+        Vector3 position = Vector3.up * eyeHeight;
+
+        if (thirdPerson > 0f)
+        {
+            Vector3 pivot = Vector3.up * (playerMove.FeetHeight + orbitHeight);
+            Vector3 back = transform.localRotation * Vector3.back;
+            float free = FreeDistance(transform.parent.TransformPoint(pivot), back);
+            // До стіни камера під'їжджає одразу, а назад відходить плавно
+            shownDistance = Mathf.Min(free, Mathf.MoveTowards(shownDistance, orbitDistance, 6f * Time.deltaTime));
+            position = Vector3.Lerp(position, pivot + back * shownDistance, thirdPerson);
+        }
         transform.localPosition = position;
+    }
+
+    private float FreeDistance(Vector3 pivot, Vector3 direction)
+    {
+        float free = orbitDistance;
+        int count = Physics.SphereCastNonAlloc(pivot, OrbitRadius, direction, orbitHits, orbitDistance,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            // Тварини, що пробігають повз, камеру не смикають
+            if (orbitHits[i].rigidbody == null && orbitHits[i].distance > 0f) free = Mathf.Min(free, orbitHits[i].distance);
+        }
+        return free;
     }
 
     private void UpdateFov()

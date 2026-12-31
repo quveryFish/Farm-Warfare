@@ -15,4 +15,5 @@ MonoBehaviour:
   displayName: "\u0421\u043E\u0431\u0430\u043A\u0430"
   icon: {fileID: 2800000, guid: 7bafe2029bbe0cc41a49aaaf2a99a9d0, type: 3}
   model: {fileID: 8326140546854346965, guid: bc3a2788a11c6e14e9e0b8fb8f7ece92, type: 3}
+  animal: {fileID: 1961715871089469937, guid: 2ea9b5851fea92b4ea509bcea274e1a6, type: 3}
   hands: {fileID: 4946152866882379716, guid: 527663c70bc8a184582c77e55d3781c5, type: 3}

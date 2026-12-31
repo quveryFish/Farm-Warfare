@@ -11,6 +11,9 @@ public class Pl_weapons : MonoBehaviour
     private const float KnifeRadius = 0.25f;
     // Натискання трохи раніше, ніж зброя готова, не губиться
     private const float AttackBufferTime = 0.12f;
+    // На якій відстані постріл лякає тварин
+    private const float ShotScareRadius = 22f;
+    private const float SuppressedScareRadius = 6f;
 
     // Набої пам'ятаються окремо для кожної зброї
     private class Slot
@@ -57,6 +60,10 @@ public class Pl_weapons : MonoBehaviour
     public int Ammo => slots[current].Ammo;
     public int Reserve => slots[current].Reserve;
     public bool InfiniteReserve => infiniteReserve;
+    // Зброю сховано: гравець удає тварину (Pl_disguise)
+    public bool Holstered { get; private set; }
+    public int CurrentSlot => current;
+    public float LastAttackTime { get; private set; } = float.NegativeInfinity;
     public bool IsReloading { get; private set; }
     // Чи почалась остання перезарядка з порожнього магазину
     public bool ReloadedFromEmpty { get; private set; }
@@ -118,7 +125,26 @@ public class Pl_weapons : MonoBehaviour
 
     private void Start()
     {
-        Equip(0);
+        if (!Holstered) Equip(0);
+    }
+
+    public WeaponData SlotWeapon(int index) => slots[index].Data;
+    public AttachmentData[] SlotMods(int index) => slots[index].Fitted;
+
+    public void Draw(int index)
+    {
+        Holstered = false;
+        Equip(index);
+    }
+
+    public void Holster()
+    {
+        Holstered = true;
+        IsReloading = false;
+        AimProgress = 0f;
+        attackBuffer = 0f;
+        view.Hide();
+        ReleaseMovement();
     }
 
     private void OnEnable()
@@ -129,6 +155,11 @@ public class Pl_weapons : MonoBehaviour
     private void OnDisable()
     {
         SetActionsEnabled(false);
+        ReleaseMovement();
+    }
+
+    private void ReleaseMovement()
+    {
         move.SprintBlocked = false;
         move.SpeedMultiplier = 1f;
         look.SetAim(0f, 0f);
@@ -136,7 +167,7 @@ public class Pl_weapons : MonoBehaviour
 
     private void Update()
     {
-        Tick(Time.deltaTime);
+        if (!Holstered) Tick(Time.deltaTime);
     }
 
     private void Tick(float dt)
@@ -273,8 +304,10 @@ public class Pl_weapons : MonoBehaviour
 
     private void Shoot()
     {
+        LastAttackTime = Time.time;
         WeaponData data = Weapon;
         Transform eye = look.transform;
+        AnimalNpc.ScareAround(eye.position, data.suppressed ? SuppressedScareRadius : ShotScareRadius);
         // В оптиці моделі не видно, тож куля летить з-під прицілу і спалах не засліплює
         bool throughScope = data.scoped && AimProgress > 0.9f;
         Vector3 muzzle = throughScope ? eye.position + eye.forward - eye.up * 0.1f : view.MuzzlePosition;
@@ -312,6 +345,7 @@ public class Pl_weapons : MonoBehaviour
 
     private void Stab()
     {
+        LastAttackTime = Time.time;
         WeaponData data = Weapon;
         Transform eye = look.transform;
         view.Swing();

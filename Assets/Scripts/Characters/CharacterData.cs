@@ -8,6 +8,8 @@ public class CharacterData : ScriptableObject
     public Texture2D icon;
     [Tooltip("Уся тварина, з компонентом CharacterModel")]
     public CharacterModel model;
+    [Tooltip("Звичайна тварина: замаскований гравець і тварини на карті")]
+    public AnimalModel animal;
     [Tooltip("Права рука від першої особи. Ліва - її дзеркальна копія")]
     public GameObject hands;
 }
