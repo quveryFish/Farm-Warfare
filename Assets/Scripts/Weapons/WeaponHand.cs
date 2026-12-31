@@ -2,6 +2,7 @@ using UnityEngine;
 
 // Одна рука: кисть із пальцями та передпліччя, що тягнеться до ліктя за межами екрана.
 // Модель - права рука, ліва виходить дзеркальним відображенням.
+// Пальців може бути менше чотирьох (копита), але вказівний Index1-3 є завжди.
 // Усі положення задаються в просторі камери.
 public class WeaponHand
 {
@@ -35,7 +36,7 @@ public class WeaponHand
 
         for (int f = 0; f < FingerNames.Length; f++)
             for (int i = 0; i < 3; i++)
-                fingers[f, i] = Find(FingerNames[f] + (i + 1));
+                fingers[f, i] = Find(FingerNames[f] + (i + 1), f == 0);
         for (int i = 0; i < 2; i++) thumb[i] = Find("Thumb" + (i + 1));
 
         forearm = Find("Forearm");
@@ -78,6 +79,7 @@ public class WeaponHand
         for (int f = 0; f < FingerNames.Length; f++)
             for (int i = 0; i < 3; i++)
             {
+                if (fingers[f, i] == null) continue;
                 float angle = ClosedAngles[i] * curl;
                 if (f == 0) angle = Mathf.Lerp(angle, TriggerAngles[i] + triggerPull * 14f, onTrigger);
                 fingers[f, i].localRotation = Quaternion.Euler(angle, 0f, 0f);
@@ -90,10 +92,11 @@ public class WeaponHand
         forearm.SetLocalPositionAndRotation(joint, Quaternion.LookRotation(joint - elbow, pose.rotation * Vector3.up));
     }
 
-    private Transform Find(string childName)
+    private Transform Find(string childName, bool required = true)
     {
         foreach (Transform child in hand.GetComponentsInChildren<Transform>())
             if (child.name == childName) return child;
+        if (!required) return null;
         throw new MissingReferenceException("У моделі руки немає частини " + childName);
     }
 }

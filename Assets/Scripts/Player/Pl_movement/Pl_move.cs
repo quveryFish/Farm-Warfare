@@ -80,7 +80,7 @@ public class Pl_move : MonoBehaviour
     public bool IsGrounded { get; private set; }
     public bool IsCrouching { get; private set; }
     public bool IsSliding { get; private set; }
-    // Керує зброя: важка сповільнює, а стрільба і прицілювання не дають бігти
+    // Керує зброя: важка сповільнює, а прицілювання не дає бігти
     public bool SprintBlocked { get; set; }
     public float SpeedMultiplier { get; set; } = 1f;
     public bool IsSprinting => sprintToggled && !SprintBlocked && !IsCrouching && !IsSliding && moveInput.y > 0.1f;
@@ -136,14 +136,21 @@ public class Pl_move : MonoBehaviour
 
     private void Update()
     {
+        jumpBufferTimer -= Time.deltaTime;
+        slideBufferTimer -= Time.deltaTime;
+        if (look.MenuOpen)
+        {
+            moveInput = Vector2.zero;
+            crouchHeld = false;
+            return;
+        }
+
         moveInput = Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f);
         crouchHeld = crouchAction.IsPressed();
 
         if (sprintAction.WasPressedThisFrame()) sprintToggled = !sprintToggled;
 
         // Натискання запам'ятовуємо, щоб FixedUpdate його не пропустив
-        jumpBufferTimer -= Time.deltaTime;
-        slideBufferTimer -= Time.deltaTime;
         if (jumpAction.WasPressedThisFrame()) jumpBufferTimer = jumpBufferTime;
         if (crouchAction.WasPressedThisFrame()) slideBufferTimer = 0.2f;
     }

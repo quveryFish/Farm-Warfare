@@ -61,7 +61,7 @@ public class Pl_weaponHud : MonoBehaviour
         WeaponData data = weapons.Weapon;
 
         if (data.scoped && weapons.AimProgress > 0.9f) DrawScope(center);
-        else DrawCrosshair(center, scale, data);
+        else if (!weapons.MenuOpen) DrawCrosshair(center, scale, data);
 
         if (hitTimer > 0f) DrawHit(center, scale);
         DrawAmmo(scale, data);

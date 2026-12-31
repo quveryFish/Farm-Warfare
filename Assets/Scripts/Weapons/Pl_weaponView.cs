@@ -86,8 +86,7 @@ public class Pl_weaponView : MonoBehaviour
     [SerializeField] private Pl_weapons weapons;
     [SerializeField] private Pl_move move;
     [SerializeField] private Pl_vault vault;
-    [Tooltip("Модель правої руки. Ліва - її дзеркальна копія")]
-    [SerializeField] private GameObject handModel;
+    [SerializeField] private WeaponSound sound;
     [SerializeField] private Vector3 rightElbow = new Vector3(0.4f, -0.5f, -0.04f);
     [SerializeField] private Vector3 leftElbow = new Vector3(-0.38f, -0.5f, 0f);
 
@@ -134,6 +133,7 @@ public class Pl_weaponView : MonoBehaviour
     private float cylinderTarget;
     private float slideLock;
     private bool wasReloading;
+    private float lastReload;
     private int handState;
 
     public Vector3 MuzzlePosition => active.Muzzle.position;
@@ -146,17 +146,20 @@ public class Pl_weaponView : MonoBehaviour
 
         arms = new GameObject("Arms");
         arms.transform.SetParent(eye, false);
-        right = new WeaponHand(handModel, arms.transform, false, rightElbow);
-        left = new WeaponHand(handModel, arms.transform, true, leftElbow);
+        // Руки такі, як у вибраної тварини
+        GameObject hands = weapons.Character.hands;
+        right = new WeaponHand(hands, arms.transform, false, rightElbow);
+        left = new WeaponHand(hands, arms.transform, true, leftElbow);
     }
 
-    public void Show(WeaponData weapon)
+    public void Show(WeaponData weapon, AttachmentData[] fitted)
     {
         if (active != null) active.Root.SetActive(false);
         data = weapon;
         if (!models.TryGetValue(weapon, out active))
         {
             active = new WeaponModel(weapon, transform);
+            active.Fit(fitted);
             models.Add(weapon, active);
         }
         active.Root.SetActive(true);
@@ -169,6 +172,7 @@ public class Pl_weaponView : MonoBehaviour
         attack = -1;
         reloadWeight = 0f;
         wasReloading = false;
+        lastReload = 0f;
         handState = 0;
         cylinderAngle = cylinderTarget = 0f;
         slideLock = 0f;
@@ -185,6 +189,7 @@ public class Pl_weaponView : MonoBehaviour
         recoilMove.Push(new Vector3(Random.Range(-0.1f, 0.1f), 0.12f, -1f) * (kickDistance * power * steady));
         recoilTurn.Push(new Vector3(-1f, Random.Range(-0.35f, 0.35f), Random.Range(-0.6f, 0.6f)) * (kickAngle * power * steady * steady));
 
+        sound.Shot(data);
         shotAge = 0f;
         cylinderTarget += 60f;
         if (data.mechanism == WeaponMechanism.Pump) StartCycle(0.1f);
@@ -193,6 +198,7 @@ public class Pl_weaponView : MonoBehaviour
 
     public void Swing()
     {
+        sound.Mechanics(sound.swing, data);
         swing = 0f;
         attack = (attack + 1) % Attacks.Length;
     }
@@ -224,6 +230,7 @@ public class Pl_weaponView : MonoBehaviour
 
         PoseParts(reload, dt);
         PoseHands(reload, dt);
+        active.AimReticle(eye.position);
     }
 
     private void UpdateTimers(float dt)
@@ -234,11 +241,21 @@ public class Pl_weaponView : MonoBehaviour
         bool reloading = weapons.IsReloading;
         if (reloading) cycle = 1f;
         else if (cycleDelay > 0f) cycleDelay -= dt;
-        else cycle = Mathf.Min(1f, cycle + dt / CycleTime);
+        else
+        {
+            float before = cycle;
+            cycle = Mathf.Min(1f, cycle + dt / CycleTime);
+            CycleSounds(before, cycle);
+        }
         // Дробовик, заряджений з порожнього, треба ще пересмикнути
         if (wasReloading && !reloading && data.mechanism == WeaponMechanism.Pump
             && weapons.ReloadedFromEmpty && weapons.Ammo > 0) StartCycle(0.12f);
         wasReloading = reloading;
+
+        float progress = weapons.ReloadProgress;
+        // Дробовик починає кожен набій з нуля
+        if (reloading) ReloadSounds(progress < lastReload ? 0f : lastReload, progress);
+        lastReload = progress;
 
         // У кінці перезарядки зброя заздалегідь повертається на місце
         bool tilted = reloading && (data.reloadOneByOne || weapons.ReloadProgress < 0.86f);
@@ -248,6 +265,43 @@ public class Pl_weaponView : MonoBehaviour
         recoilMove.Update(dt);
         recoilTurn.Update(dt);
         landing.Update(dt);
+    }
+
+    // Моменти звуків збігаються з рухом частин у PoseParts
+    private void CycleSounds(float from, float to)
+    {
+        bool pump = data.mechanism == WeaponMechanism.Pump;
+        if (Passed(from, to, pump ? 0.05f : 0.34f)) sound.Mechanics(pump ? sound.pumpBack : sound.boltBack, data);
+        if (Passed(from, to, pump ? 0.5f : 0.54f)) sound.Mechanics(pump ? sound.pumpForward : sound.boltForward, data);
+    }
+
+    private void ReloadSounds(float from, float to)
+    {
+        switch (data.mechanism)
+        {
+            case WeaponMechanism.Pump:
+                if (Passed(from, to, 0.45f)) sound.Mechanics(sound.shellIn, data);
+                break;
+            case WeaponMechanism.Revolver:
+                if (Passed(from, to, 0.1f)) sound.Mechanics(sound.cylinderOpen, data);
+                if (Passed(from, to, 0.32f)) sound.Mechanics(sound.roundsOut, data);
+                if (Passed(from, to, 0.67f)) sound.Mechanics(sound.roundsIn, data);
+                if (Passed(from, to, 0.81f)) sound.Mechanics(sound.cylinderClose, data);
+                break;
+            default:
+                if (Passed(MagazineTime(from), MagazineTime(to), 0.23f)) sound.Mechanics(sound.magOut, data);
+                if (Passed(MagazineTime(from), MagazineTime(to), 0.72f)) sound.Mechanics(sound.magIn, data);
+                if (Passed(RackTime(from), RackTime(to), 0.34f)) sound.Mechanics(sound.boltBack, data);
+                if (Passed(RackTime(from), RackTime(to), 0.56f)) sound.Mechanics(sound.boltForward, data);
+                if (data.mechanism == WeaponMechanism.Pistol && weapons.ReloadedFromEmpty && Passed(from, to, 0.84f))
+                    sound.Mechanics(sound.boltForward, data);
+                break;
+        }
+    }
+
+    private static bool Passed(float from, float to, float moment)
+    {
+        return from < moment && to >= moment;
     }
 
     private float CycleTime => data.mechanism == WeaponMechanism.BoltAction
@@ -262,7 +316,10 @@ public class Pl_weaponView : MonoBehaviour
         bobWeight = Mathf.MoveTowards(bobWeight, walking ? 1f : 0f, dt * 5f);
         bobPhase += speed * bobSpeed * dt;
 
-        sprintWeight = Mathf.MoveTowards(sprintWeight, move.IsSprinting && !weapons.IsReloading && swing >= 1f ? 1f : 0f, dt * 5f);
+        // На бігу зброя притиснута до тіла, але для пострілу одразу дивиться вперед
+        bool shooting = shotAge < 0.6f || cycle < 1f;
+        bool carried = move.IsSprinting && !shooting && !weapons.IsReloading && swing >= 1f;
+        sprintWeight = Mathf.MoveTowards(sprintWeight, carried ? 1f : 0f, dt * (shooting ? 14f : 5f));
         crouchWeight = Mathf.MoveTowards(crouchWeight, move.IsCrouching || move.IsSliding ? 1f : 0f, dt * 5f);
         vaultWeight = Mathf.MoveTowards(vaultWeight, vault.IsVaulting ? 1f : 0f, dt * 7f);
 

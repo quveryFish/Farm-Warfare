@@ -13,7 +13,7 @@ public class Pl_cameraMove : MonoBehaviour
     [SerializeField] private Pl_move playerMove;
     [SerializeField] private Transform model;
 
-    [Header("Чутливість")]
+    [Header("Чутливість (множиться на налаштування гравця)")]
     [SerializeField] private float mouseSensitivity = 1f;
     [SerializeField] private float gamepadSensitivity = 180f;
     [SerializeField] private float maxPitch = 89f;
@@ -48,18 +48,22 @@ public class Pl_cameraMove : MonoBehaviour
     private InputAction lookAction;
     private float pitch;
     private float normalFov;
+    private float userMouse;
+    private float userGamepad;
     private float fovVelocity;
     private float standEyeHeight;
     private float eyeVelocity;
 
     // Горизонтальний напрямок погляду, відносно нього рухається гравець
     public float Yaw { get; private set; }
+    // Відкрите меню: курсор вільний, а кліки не захоплюють його назад
+    public bool MenuOpen { get; private set; }
 
     private void Awake()
     {
         cam = GetComponent<Camera>();
         vault = playerMove.GetComponent<Pl_vault>();
-        normalFov = cam.fieldOfView;
+        ApplySettings();
         baseFov = normalFov;
         standEyeHeight = transform.localPosition.y;
         Yaw = transform.eulerAngles.y;
@@ -69,13 +73,22 @@ public class Pl_cameraMove : MonoBehaviour
     private void OnEnable()
     {
         lookAction.Enable();
+        GameSettings.Changed += ApplySettings;
         SetCursorLocked(true);
     }
 
     private void OnDisable()
     {
         lookAction.Disable();
+        GameSettings.Changed -= ApplySettings;
         SetCursorLocked(false);
+    }
+
+    private void ApplySettings()
+    {
+        normalFov = GameSettings.FieldOfView;
+        userMouse = GameSettings.MouseSensitivity;
+        userGamepad = GameSettings.GamepadSensitivity;
     }
 
     private void Update()
@@ -100,6 +113,12 @@ public class Pl_cameraMove : MonoBehaviour
         aimFov = fov;
     }
 
+    public void SetMenuOpen(bool open)
+    {
+        MenuOpen = open;
+        SetCursorLocked(!open);
+    }
+
     private void UpdateLook()
     {
         Vector2 look = lookAction.ReadValue<Vector2>();
@@ -107,8 +126,8 @@ public class Pl_cameraMove : MonoBehaviour
         // Миша дає зсув за кадр, а стік - швидкість, тому лише стік множимо на час
         bool isGamepad = lookAction.activeControl?.device is Gamepad;
         look *= isGamepad
-            ? gamepadSensitivity * Time.deltaTime
-            : mouseSensitivity * DegreesPerPixel;
+            ? gamepadSensitivity * userGamepad * Time.deltaTime
+            : mouseSensitivity * userMouse * DegreesPerPixel;
 
         // У прицілі чутливість падає разом із FOV, щоб рух на екрані був такий самий
         float zoom = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad)
@@ -164,12 +183,11 @@ public class Pl_cameraMove : MonoBehaviour
         cam.fieldOfView = Mathf.Lerp(baseFov, aimFov, aimProgress);
     }
 
-    // Esc відпускає курсор, клік у вікно гри знову його захоплює
+    // Клік у вікно гри захоплює курсор. Esc відкриває PauseMenu, а воно курсор відпускає
     private void UpdateCursor()
     {
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            SetCursorLocked(false);
-        else if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+        if (MenuOpen) return;
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             SetCursorLocked(true);
     }
 

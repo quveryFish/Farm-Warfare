@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Зброя гравця: вибір, стрільба, прицілювання, перезарядка, удари ножем.
+// Три зброї та їхні модифікації вибирають у головному меню (PlayerChoice).
 // Характеристики лежать у WeaponData, вигляд у руках показує Pl_weaponView.
 [RequireComponent(typeof(Pl_move), typeof(Pl_vault), typeof(WeaponEffects))]
 public class Pl_weapons : MonoBehaviour
@@ -14,7 +15,9 @@ public class Pl_weapons : MonoBehaviour
     // Набої пам'ятаються окремо для кожної зброї
     private class Slot
     {
+        // Копія ассета, в якій характеристики вже враховують модифікації
         public WeaponData Data;
+        public AttachmentData[] Fitted;
         public int Ammo;
         public int Reserve;
     }
@@ -22,10 +25,12 @@ public class Pl_weapons : MonoBehaviour
     [SerializeField] private InputActionAsset inputActions;
     [SerializeField] private Pl_cameraMove look;
     [SerializeField] private Pl_weaponView view;
-    [SerializeField] private WeaponData[] weapons;
+    [SerializeField] private GameCatalog catalog;
     [SerializeField] private LayerMask hitMask = Physics.DefaultRaycastLayers;
     [Tooltip("Для тестів: запас набоїв не закінчується")]
     [SerializeField] private bool infiniteReserve = true;
+    [Tooltip("Чи можна стріляти на бігу. Прицілювання біг зупиняє завжди")]
+    [SerializeField] private bool sprintWhileShooting = true;
 
     private Pl_move move;
     private Pl_vault vault;
@@ -37,7 +42,7 @@ public class Pl_weapons : MonoBehaviour
     private InputAction reloadAction;
     private InputAction nextAction;
     private InputAction previousAction;
-    private readonly InputAction[] typeActions = new InputAction[5];
+    private readonly InputAction[] slotActions = new InputAction[PlayerChoice.WeaponSlots];
 
     private Slot[] slots;
     private int current;
@@ -47,6 +52,8 @@ public class Pl_weapons : MonoBehaviour
     private float attackBuffer;
 
     public WeaponData Weapon => slots[current].Data;
+    public CharacterData Character => PlayerChoice.Character(catalog);
+    public bool MenuOpen => look.MenuOpen;
     public int Ammo => slots[current].Ammo;
     public int Reserve => slots[current].Reserve;
     public bool InfiniteReserve => infiniteReserve;
@@ -89,12 +96,24 @@ public class Pl_weapons : MonoBehaviour
         reloadAction = inputActions.FindAction("Player/Reload", true);
         nextAction = inputActions.FindAction("Player/Next", true);
         previousAction = inputActions.FindAction("Player/Previous", true);
-        for (int i = 0; i < typeActions.Length; i++)
-            typeActions[i] = inputActions.FindAction("Player/Weapon" + (i + 1), true);
+        for (int i = 0; i < slotActions.Length; i++)
+            slotActions[i] = inputActions.FindAction("Player/Weapon" + (i + 1), true);
 
-        slots = new Slot[weapons.Length];
-        for (int i = 0; i < weapons.Length; i++)
-            slots[i] = new Slot { Data = weapons[i], Ammo = weapons[i].magazineSize, Reserve = weapons[i].reserveAmmo };
+        slots = new Slot[PlayerChoice.WeaponSlots];
+        for (int i = 0; i < slots.Length; i++)
+        {
+            WeaponData stock = PlayerChoice.Weapon(catalog, (WeaponSlot)i);
+            AttachmentData[] fitted = PlayerChoice.Mods(stock);
+            WeaponData copy = Instantiate(stock);
+            copy.name = stock.name;
+            copy.ApplyAttachments(stock, fitted);
+            slots[i] = new Slot { Data = copy, Fitted = fitted, Ammo = copy.magazineSize, Reserve = copy.reserveAmmo };
+        }
+    }
+
+    private void OnDestroy()
+    {
+        foreach (Slot slot in slots) Destroy(slot.Data);
     }
 
     private void Start()
@@ -123,7 +142,7 @@ public class Pl_weapons : MonoBehaviour
     private void Tick(float dt)
     {
         // Поки курсор вільний (меню, Esc), зброя не реагує
-        bool active = Cursor.lockState == CursorLockMode.Locked && !vault.IsVaulting;
+        bool active = Cursor.lockState == CursorLockMode.Locked && !look.MenuOpen && !vault.IsVaulting;
 
         cooldown = Mathf.Max(cooldown - dt, -dt);
         equipTimer -= dt;
@@ -138,8 +157,7 @@ public class Pl_weapons : MonoBehaviour
         UpdateReload(active, dt);
         UpdateAim(active, dt);
 
-        // Під час стрільби та прицілювання не бігаємо
-        move.SprintBlocked = !Weapon.IsMelee && (attackHeld || AimProgress > 0.1f);
+        move.SprintBlocked = !Weapon.IsMelee && (AimProgress > 0.1f || (attackHeld && !sprintWhileShooting));
         move.SpeedMultiplier = Weapon.moveSpeedMultiplier * Mathf.Lerp(1f, 0.65f, AimProgress);
 
         if (active) UpdateAttack(attackHeld);
@@ -150,20 +168,8 @@ public class Pl_weapons : MonoBehaviour
         if (nextAction.WasPressedThisFrame()) Equip((current + 1) % slots.Length);
         else if (previousAction.WasPressedThisFrame()) Equip((current + slots.Length - 1) % slots.Length);
 
-        for (int i = 0; i < typeActions.Length; i++)
-            if (typeActions[i].WasPressedThisFrame()) EquipType((WeaponType)i);
-    }
-
-    // Повторне натискання тієї ж цифри дає наступну зброю цього виду
-    private void EquipType(WeaponType type)
-    {
-        for (int offset = 1; offset <= slots.Length; offset++)
-        {
-            int index = Weapon.type == type ? (current + offset) % slots.Length : offset - 1;
-            if (slots[index].Data.type != type) continue;
-            if (index != current) Equip(index);
-            return;
-        }
+        for (int i = 0; i < slotActions.Length; i++)
+            if (i != current && slotActions[i].WasPressedThisFrame()) Equip(i);
     }
 
     private void Equip(int index)
@@ -174,7 +180,7 @@ public class Pl_weapons : MonoBehaviour
         cooldown = 0f;
         attackBuffer = 0f;
         equipTimer = Weapon.equipTime;
-        view.Show(Weapon);
+        view.Show(Weapon, slots[current].Fitted);
     }
 
     private void UpdateAim(bool active, float dt)
@@ -285,11 +291,11 @@ public class Pl_weapons : MonoBehaviour
 
             if (!CastRay(eye.position, direction, data.range, out RaycastHit hit))
             {
-                effects.ShowTracer(muzzle, eye.position + direction * data.range);
+                if (!data.suppressed) effects.ShowTracer(muzzle, eye.position + direction * data.range);
                 continue;
             }
 
-            effects.ShowTracer(muzzle, hit.point);
+            if (!data.suppressed) effects.ShowTracer(muzzle, hit.point);
             float distance = Vector3.Distance(eye.position, hit.point);
             if (!ApplyDamage(hit.collider, data.DamageAt(distance), ref totalDamage, ref anyHead, ref killed))
                 effects.ShowImpact(hit.point, hit.normal);
@@ -297,7 +303,7 @@ public class Pl_weapons : MonoBehaviour
 
         if (totalDamage > 0f) HitLanded?.Invoke(totalDamage, anyHead, killed);
 
-        if (!throughScope) effects.ShowFlash(muzzle);
+        if (!throughScope && !data.suppressed) effects.ShowFlash(muzzle);
         view.Kick();
         float control = Mathf.Lerp(1f, 0.75f, AimProgress);
         look.AddRecoil(data.recoilUp * control,
@@ -362,7 +368,7 @@ public class Pl_weapons : MonoBehaviour
         SetEnabled(reloadAction, value);
         SetEnabled(nextAction, value);
         SetEnabled(previousAction, value);
-        foreach (InputAction action in typeActions) SetEnabled(action, value);
+        foreach (InputAction action in slotActions) SetEnabled(action, value);
     }
 
     private static void SetEnabled(InputAction action, bool value)

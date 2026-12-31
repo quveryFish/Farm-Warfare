@@ -1372,21 +1372,12 @@ MonoBehaviour:
   inputActions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   look: {fileID: 330585548}
   view: {fileID: 283642355}
-  weapons:
-  - {fileID: 11400000, guid: 1b112d934e0775144bfa0f3eb975b1b4, type: 2}
-  - {fileID: 11400000, guid: 61596d1e087754e4d840e1af192b33f2, type: 2}
-  - {fileID: 11400000, guid: 28ce335e62e685040ae59f764888b202, type: 2}
-  - {fileID: 11400000, guid: 9d22f02e307020b4fbd7846d9b1d63b6, type: 2}
-  - {fileID: 11400000, guid: 64826248b202e2c4398c42c81cdab3ec, type: 2}
-  - {fileID: 11400000, guid: 2588a68684a13244789904875678e319, type: 2}
-  - {fileID: 11400000, guid: 6923de467b5b653409124ff824e50d3a, type: 2}
-  - {fileID: 11400000, guid: aa6edeb0be95d984ea1bec0895ce65b0, type: 2}
-  - {fileID: 11400000, guid: be354c04a8c180c4a8aff3a7786f22ea, type: 2}
-  - {fileID: 11400000, guid: 906c530aebc4b194f9cda7e4fc914e11, type: 2}
+  catalog: {fileID: 11400000, guid: d689180967bef3c458ab0244898f3165, type: 2}
   hitMask:
     serializedVersion: 2
     m_Bits: 4294967291
   infiniteReserve: 1
+  sprintWhileShooting: 1
 --- !u!114 &242420622
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1618,6 +1609,7 @@ GameObject:
   m_Component:
   - component: {fileID: 283642354}
   - component: {fileID: 283642355}
+  - component: {fileID: 283642356}
   m_Layer: 0
   m_Name: WeaponHolder
   m_TagString: Untagged
@@ -1655,7 +1647,7 @@ MonoBehaviour:
   weapons: {fileID: 242420621}
   move: {fileID: 242420617}
   vault: {fileID: 242420619}
-  handModel: {fileID: 3261846661766690355, guid: 1971976a146308642bb8b204609069fa, type: 3}
+  sound: {fileID: 283642356}
   rightElbow: {x: 0.4, y: -0.5, z: -0.04}
   leftElbow: {x: -0.38, y: -0.5, z: 0}
   kickDistance: 0.05
@@ -1664,6 +1656,33 @@ MonoBehaviour:
   bobSpeed: 1.6
   swayAmount: 0.018
   maxSway: 5
+--- !u!114 &283642356
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 283642353}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 459f849ce89f3bd46bdfc4c4ed0ba9b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponSound
+  shotVolume: 0.7
+  mechanicsVolume: 0.6
+  pitchVariation: 0.04
+  magOut: {fileID: 8300000, guid: 89e0d4f1b60731a4e89a0b39ee0c7f03, type: 3}
+  magIn: {fileID: 8300000, guid: 6893b8f3a977c8d4698c22902b254bd8, type: 3}
+  boltBack: {fileID: 8300000, guid: dc58c02c13ddfdb46b14bcc6e320debe, type: 3}
+  boltForward: {fileID: 8300000, guid: dc9d5840ae6640545ab187c7f190203c, type: 3}
+  pumpBack: {fileID: 8300000, guid: f72cdf0a7eabd8648a4b045c0317869a, type: 3}
+  pumpForward: {fileID: 8300000, guid: bd09fce64238e9f409c710194cbabdb8, type: 3}
+  shellIn: {fileID: 8300000, guid: cd586bf42d64ddb419f3568a8cf6c19f, type: 3}
+  cylinderOpen: {fileID: 8300000, guid: feae7aea0b6b9ae49b4722674b4f1076, type: 3}
+  roundsOut: {fileID: 8300000, guid: bf3cdb3bdfffbc845b110ffc8b399f14, type: 3}
+  roundsIn: {fileID: 8300000, guid: f82747bc82cd54f409e1fee3a4022799, type: 3}
+  cylinderClose: {fileID: 8300000, guid: cc2854fb17ba2a346b2406cf3f3b9f48, type: 3}
+  swing: {fileID: 8300000, guid: 77356ea711559ac40bb8d1160a5b53a0, type: 3}
 --- !u!1 &293977045
 GameObject:
   m_ObjectHideFlags: 0
@@ -6790,6 +6809,76 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1412122258}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1422238842
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1422238845}
+  - component: {fileID: 1422238844}
+  - component: {fileID: 1422238843}
+  m_Layer: 0
+  m_Name: PauseMenu
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1422238843
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1422238842}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 174622cf8b7f89c44ae75401ef825c52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PauseMenu
+  look: {fileID: 330585548}
+  menuScene: MainMenu
+--- !u!114 &1422238844
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1422238842}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 4284e1403e88f694caeced4cad58b909, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: 40876bd119b95da48a5c8af4acc9122c, type: 3}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!4 &1422238845
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1422238842}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1424596531
 GameObject:
   m_ObjectHideFlags: 0
@@ -9648,3 +9737,4 @@ SceneRoots:
   - {fileID: 1871068542}
   - {fileID: 242420615}
   - {fileID: 314927983}
+  - {fileID: 1422238845}
