@@ -1,6 +1,6 @@
 """Будує звичайних тварин: на чотирьох лапах або птахів із крилами. Так виглядає замаскований гравець і тварини на карті.
 
-blender --background --factory-startup --python build_animals.py -- <папка Assets/Characters> <папка прев'ю>
+blender --background --factory-startup --python build_animals.py -- <папка Assets/Characters> <папка прев'ю> [тварина ...]
 
 Голови та хвости ті самі, що й у персонажів із build_characters.py, лише пересунуті.
 Частини: Body, Head (разом із шиєю), Tail, LegFR/FL/BR/BL або LegR/L і WingR/L. Їх рухає AnimalModel.
@@ -47,7 +47,7 @@ def four_legs(x, front, back, top, r0, r1, mat, foot, paint=None):
         for suffix, side in (("R", 1), ("L", -1)):
             with group("Leg" + name + suffix, top, z, side * x):
                 blob(mat, (side * x, top, z), (r0 * 1.05, r0 * 1.5, r0 * 1.35), paint=paint)
-                tube(mat, [(side * x, top, z, r0), (side * x, top * 0.5, z + 0.01, (r0 + r1) / 2), (side * x, min(0.07, top * 0.2), z, r1)], paint=paint)
+                tube(mat, [(side * x, top, z, r0), (side * x, top * 0.5, z + 0.01, (r0 + r1) / 2), (side * x, min(0.07, top * 0.2, r1), z, r1)], paint=paint)
                 foot(side * x, z, r1)
 
 
@@ -152,20 +152,20 @@ ANIMALS = {"Pig": pig, "Horse": horse, "Chicken": chicken, "Cow": cow, "Duck": d
 
 def main():
     bw.clear_scene()
-    roots = [bw.export_model(name + "Animal", build, os.path.join(ch.OUT, "Models")) for name, build in ANIMALS.items()]
+    wanted = bw.ARGS[2:] or list(ANIMALS)
+    roots = [ch.skin.export_model(name + "Animal", ANIMALS[name], os.path.join(ch.OUT, "Models"), four_legged=True) for name in wanted]
 
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_WORKBENCH"
     shading = scene.display.shading
-    shading.light, shading.color_type, shading.show_cavity = "STUDIO", "MATERIAL", True
+    shading.light, shading.color_type, shading.show_cavity = "STUDIO", "TEXTURE", True
     scene.view_settings.view_transform = "Standard"
     for root, x in zip(roots, (-2.0, -0.75, 0.15, 1.05, 1.95, 2.6, 3.4)):
         root.location = ch.to_blender(x, 0, 0)
     ch.camera(6.6, (6, 3.0, 6), (0.6, 0.75, 0))
-    ch.render(os.path.join(ch.PREVIEW, "animals4_front.png"), 1700, 700)
-    ch.camera(6.6, (6, 1.6, -5), (0.6, 0.75, 0))
-    ch.render(os.path.join(ch.PREVIEW, "animals4_back.png"), 1700, 700)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ch.HERE, "Animals.blend"))
+    ch.render(os.path.join(ch.PREVIEW, "animals4_%s.png" % wanted[0]), 1700, 700)
+    if len(wanted) == len(ANIMALS):
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ch.HERE, "Animals.blend"))
     print("DONE")
 
 

@@ -1,11 +1,11 @@
-"""Будує тварин, їхні руки від першої особи та подвір'я для головного меню.
+"""Будує тварин та їхні руки від першої особи.
 
-blender --background --factory-startup --python build_characters.py -- <папка Assets/Characters> <папка прев'ю>
+blender --background --factory-startup --python build_characters.py -- <папка Assets/Characters> <папка прев'ю> [тварина ...]
 
 Координати як у Unity: x - вправо, y - вгору, z - вперед, метри, ноги на y = 0.
 Частини тварини: Body, Head, Tail, UpperArmR/L, LowerArmR/L, ThighR/L, ShinR/L, FootR/L. Руки змодельовані
 витягнутими вперед, а в гру їх ставить CharacterModel, тому зброю тримає будь-яка тварина.
-Кольори всіх матеріалів - у COLORS, скрипт записує їх у colors.txt для Unity.
+Кольори - у COLORS, а шерсть, пір'я й очі поверх них малює skin.py: по одній текстурі на модель.
 """
 import math
 import os
@@ -15,8 +15,10 @@ import bmesh
 import bpy
 from mathutils import Euler, Vector, noise
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Weapons"))
 import build_weapons as bw  # noqa: E402
+import skin  # noqa: E402
 
 OUT, PREVIEW = bw.ARGS[0], bw.ARGS[1]
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,35 +32,27 @@ COLORS = {
     "Duck_Head": (0.015, 0.19, 0.09), "Duck_Body": (0.34, 0.27, 0.21), "Duck_Breast": (0.20, 0.075, 0.035), "Duck_White": (0.80, 0.78, 0.74), "Duck_Blue": (0.04, 0.10, 0.38),
     "Cat_Fur": (0.76, 0.28, 0.055), "Cat_Stripe": (0.36, 0.09, 0.015), "Cat_White": (0.85, 0.78, 0.68), "Cat_Pink": (0.75, 0.28, 0.27),
     "Dog_Fur": (0.50, 0.27, 0.10), "Dog_Dark": (0.10, 0.045, 0.02), "Dog_White": (0.80, 0.73, 0.62), "Dog_Collar": (0.55, 0.025, 0.02),
-    "Beak": (0.85, 0.36, 0.02), "Claw": (0.10, 0.08, 0.07), "Eye_White": (0.88, 0.88, 0.86), "Eye_Dark": (0.012, 0.011, 0.012),
-    "Yard_Grass": (0.13, 0.26, 0.05), "Yard_Dirt": (0.27, 0.17, 0.09), "Yard_Red": (0.42, 0.045, 0.03), "Yard_White": (0.75, 0.72, 0.66),
-    "Yard_Roof": (0.09, 0.085, 0.09), "Yard_Wood": (0.28, 0.15, 0.06), "Yard_Hay": (0.68, 0.45, 0.11), "Yard_Leaf": (0.07, 0.20, 0.04),
+    "Beak": (0.85, 0.36, 0.02), "Claw": (0.10, 0.08, 0.07), "Eye_White": (0.88, 0.88, 0.86), "Eye_Dark": (0.012, 0.011, 0.012), "Eye_Iris": (0.012, 0.011, 0.012), "Eye_Glint": (1.0, 1.0, 1.0),
+    "Yard_Hay": (0.68, 0.45, 0.11),
 }
 bw.COLORS.update(COLORS)
 
 
 # ------------------------------------------------------------------ форми
 
-def finish(bm, mat, paint=None):
-    """paint(x, y, z) у координатах Unity повертає матеріал для грані."""
+def finish(bm, mat, paint=None, center=None, radius=None):
+    """paint(x, y, z) у координатах Unity повертає матеріал для цієї точки."""
     bm.normal_update()
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     # Кожна частина замкнена, тому від'ємний об'єм означає, що її вивернуло навиворіт
     if bm.calc_volume(signed=True) < 0:
         bmesh.ops.reverse_faces(bm, faces=bm.faces)
-    names = [mat]
-    for face in bm.faces:
-        c = face.calc_center_median()
-        name = paint(-c.x, c.z, -c.y) if paint else mat
-        if name not in names:
-            names.append(name)
-        face.material_index = names.index(name)
     mesh = bpy.data.meshes.new("part")
     bm.to_mesh(mesh)
     bm.free()
-    for name in names:
-        mesh.materials.append(bw.material(name))
+    mesh.materials.append(bw.material(mat))
     obj = bpy.data.objects.new("part", mesh)
+    skin.remember(obj, mat, paint, center, radius)
     bpy.context.scene.collection.objects.link(obj)
     bw.parts.setdefault(bw.current, []).append(obj)
 
@@ -72,10 +66,10 @@ def blob(mat, c, r, rot=(0, 0, 0), sub=2, paint=None):
     for v in bm.verts:
         p = turn @ Vector((v.co.x * r[0], v.co.z * r[1], v.co.y * r[2])) + Vector(c)
         v.co = to_blender(*p)
-    finish(bm, mat, paint)
+    finish(bm, mat, paint, c, r)
 
 
-def tube(mat, points, seg=8, flat=1.0, side=(1, 0, 0), paint=None):
+def tube(mat, points, seg=10, flat=1.0, side=(1, 0, 0), paint=None):
     """Труба по точках [(x, y, z, радіус)]. flat < 1 сплющує впоперек напрямку side."""
     centers = [Vector(p[:3]) for p in points]
     bm = bmesh.new()
@@ -109,13 +103,13 @@ def stripes(base, stripe, axis, count, level=0.35):
     return paint
 
 
-def eyes(x, y, z, r, white=True):
+def eyes(x, y, z, r, lid):
+    """lid - колір повіки, вона трохи прикриває око зверху."""
     for side in (-1, 1):
-        if white:
-            blob("Eye_White", (side * x, y, z), (r, r * 1.15, r * 0.7))
-            blob("Eye_Dark", (side * x * 0.94, y - r * 0.05, z + r * 0.45), (r * 0.58, r * 0.72, r * 0.42), sub=1)
-        else:
-            blob("Eye_Dark", (side * x, y, z), (r * 0.8, r, r * 0.6))
+        blob("Eye_White", (side * x, y, z), (r, r * 1.15, r * 0.7))
+        blob("Eye_Iris", (side * x * 0.94, y - r * 0.05, z + r * 0.42), (r * 0.66, r * 0.78, r * 0.42))
+        blob("Eye_Glint", (side * x * 0.94 + r * 0.22, y + r * 0.22, z + r * 0.78), r * 0.13, sub=1)
+        blob(lid, (side * x, y + r * 0.80, z - r * 0.10), (r * 1.2, r * 0.72, r * 0.90), (0, 0, side * 9))
 
 
 def arms(shoulder, length, radius, mat, hand, paint=None):
@@ -218,7 +212,7 @@ def pig():
             blob("Pig_Hoof", (side * 0.036, 1.25, 0.317), (0.018, 0.028, 0.014), sub=1)
             tube("Pig_Skin", [(side * 0.12, 1.43, 0.03, 0.085), (side * 0.19, 1.53, 0.06, 0.06), (side * 0.215, 1.47, 0.14, 0.012)], 6, 0.28)
             blob("Pig_Light", (side * 0.15, 1.215, 0.16), (0.055, 0.05, 0.04))
-        eyes(0.09, 1.345, 0.225, 0.032)
+        eyes(0.09, 1.345, 0.225, 0.034, "Pig_Skin")
     with group("Tail", 0.78, -0.27):
         tube("Pig_Light", [(0.05 * math.sin(i * 1.15), 0.78 + 0.045 * math.cos(i * 1.15) + 0.01 * i, -0.26 - i * 0.016, 0.017 - i * 0.0014) for i in range(8)], 6)
     return (0.11, 0.72, 0.40), 1.33, 0.62
@@ -241,7 +235,7 @@ def horse():
             t = i / 6
             blob("Horse_Mane", (0, 1.9 - 0.5 * t, 0.03 - 0.16 * math.sin(0.6 + t * 1.6)), (0.035, 0.07, 0.06), (0, 0, 20))
         tube("Horse_Mane", [(0, 1.9, 0.0, 0.045), (0.015, 1.88, 0.09, 0.04), (0.02, 1.79, 0.15, 0.006)], 6)
-        eyes(0.098, 1.755, 0.115, 0.03)
+        eyes(0.098, 1.755, 0.115, 0.032, "Horse_Fur")
     with group("Tail", 1.0, -0.2):
         tube("Horse_Mane", [(0, 1.0, -0.19, 0.03), (0, 0.98, -0.3, 0.05), (0, 0.75, -0.36, 0.06), (0, 0.48, -0.33, 0.008)])
     return (0.11, 1.0, 0.37), 1.72, 0.72
@@ -260,7 +254,7 @@ def cow():
             blob("Cow_Hoof", (side * 0.055, 1.485, 0.315), (0.02, 0.026, 0.012), sub=1)
             tube("Cow_Spot", [(side * 0.15, 1.62, 0.02, 0.04), (side * 0.25, 1.62, 0.03, 0.06), (side * 0.34, 1.57, 0.04, 0.01)], 6, 0.35, (0, 1, 0))
             tube("Cow_Horn", [(side * 0.09, 1.71, 0.03, 0.035), (side * 0.155, 1.79, 0.03, 0.027), (side * 0.15, 1.88, 0.05, 0.004)], 6)
-        eyes(0.09, 1.61, 0.2, 0.032)
+        eyes(0.09, 1.61, 0.2, 0.034, "Cow_Spot")
     with group("Tail", 0.95, -0.27):
         tube("Cow_White", [(0, 0.95, -0.26, 0.022), (0.02, 0.85, -0.36, 0.018), (0.04, 0.55, -0.38, 0.015)], 6)
         blob("Cow_Spot", (0.04, 0.5, -0.38), (0.035, 0.08, 0.035))
@@ -281,7 +275,7 @@ def chicken():
         tube("Beak", [(0, 1.155, 0.165, 0.045), (0, 1.14, 0.265, 0.003)], 6, 0.75)
         for side in (-1, 1):
             blob("Chicken_Comb", (side * 0.022, 1.065, 0.175), (0.02, 0.042, 0.018))
-        eyes(0.078, 1.2, 0.14, 0.026)
+        eyes(0.078, 1.2, 0.14, 0.028, "Chicken_Feather")
     with group("Tail", 0.75, -0.2):
         for i in range(-2, 3):
             tube("Chicken_Tip" if i % 2 else "Chicken_Feather", [(i * 0.025, 0.74, -0.18, 0.05), (i * 0.05, 0.93 - abs(i) * 0.02, -0.33, 0.055), (i * 0.065, 1.03 - abs(i) * 0.05, -0.34, 0.01)], 6, 0.3)
@@ -298,7 +292,7 @@ def duck():
         tube("Duck_Head", [(0, 0.88, 0.04, 0.098), (0, 1.02, 0.05, 0.1)], 10)
         blob("Duck_Head", (0, 1.09, 0.06), (0.14, 0.135, 0.15), sub=3)
         tube("Beak", [(0, 1.07, 0.18, 0.062), (0, 1.045, 0.25, 0.06), (0, 1.04, 0.33, 0.068), (0, 1.043, 0.365, 0.035)], 8, 0.36)
-        eyes(0.082, 1.135, 0.155, 0.027)
+        eyes(0.082, 1.135, 0.155, 0.029, "Duck_Head")
     with group("Tail", 0.52, -0.22):
         tube("Duck_White", [(0, 0.5, -0.2, 0.12), (0, 0.58, -0.34, 0.07), (0, 0.66, -0.4, 0.008)], 6, 0.4)
         tube("Horse_Mane", [(0, 0.58, -0.3, 0.02), (0, 0.68, -0.36, 0.018), (0, 0.72, -0.3, 0.004)], 5)
@@ -320,7 +314,7 @@ def cat():
             for i in (-1, 1):
                 tube("Eye_White", [(side * 0.07, 1.178 + i * 0.008, 0.205, 0.0022), (side * 0.2, 1.185 + i * 0.025, 0.19, 0.0016)], 4)
         blob("Cat_Pink", (0, 1.205, 0.222), (0.02, 0.014, 0.012), sub=1)
-        eyes(0.078, 1.26, 0.17, 0.031)
+        eyes(0.078, 1.26, 0.17, 0.034, "Cat_Fur")
     with group("Tail", 0.56, -0.14):
         tube("Cat_Fur", [(0, 0.55, -0.13, 0.035), (0.02, 0.5, -0.28, 0.035), (0.05, 0.62, -0.4, 0.035), (0.07, 0.82, -0.4, 0.034), (0.06, 0.96, -0.33, 0.02)],
              8, paint=stripes("Cat_Fur", "Cat_Stripe", "y", 40))
@@ -341,7 +335,7 @@ def dog():
         prism("Cat_Pink", [(0.2, 1.255), (0.285, 1.24), (0.29, 1.215), (0.2, 1.24)], 0.045, 0.0)
         for side in (-1, 1):
             tube("Dog_Dark", [(side * 0.12, 1.49, 0.0, 0.05), (side * 0.2, 1.46, 0.02, 0.07), (side * 0.225, 1.3, 0.04, 0.062), (side * 0.215, 1.22, 0.05, 0.015)], 6, 0.35, (0, 0, 1))
-        eyes(0.078, 1.415, 0.165, 0.03)
+        eyes(0.078, 1.415, 0.165, 0.032, "Dog_Fur")
     with group("Tail", 0.66, -0.16):
         tube("Dog_Fur", [(0, 0.66, -0.15, 0.04), (0, 0.74, -0.27, 0.042), (0, 0.9, -0.33, 0.035), (0, 0.98, -0.3, 0.006)], paint=lambda x, y, z: "Dog_White" if y > 0.88 else "Dog_Fur")
     return (0.11, 0.80, 0.36), 1.37, 0.58
@@ -407,58 +401,6 @@ HANDS = {
 }
 
 
-# ------------------------------------------------------------------ подвір'я для меню
-
-def yard():
-    """Помост для тварини в нулі, ящик для зброї на x = 6, хлів позаду (камера дивиться в бік -z)."""
-    tube("Yard_Grass", [(0, -0.6, 0, 60), (0, -0.14, 0, 60)], 24)
-    tube("Yard_Dirt", [(0, -0.5, -1, 7), (0, -0.125, -1, 6.6)], 14)
-    tube("Yard_Wood", [(0, -0.2, 0, 0.95), (0, 0.0, 0, 0.9)], 12)
-    # Хлів
-    bw.box("Yard_Red", -14, -8, -0.2, 3.4, 9, -1.5)
-    prism("Yard_Red", [(-14.0, 3.3), (-14.0, 3.4), (-8.0, 3.4), (-8.0, 3.3)], 9, -1.5)
-    for side in (-1, 1):
-        tube("Yard_Roof", [(-1.5 + side * 2.42, 4.68, -14.4, 3.95), (-1.5 + side * 2.42, 4.68, -7.6, 3.95)], 4, 0.05, (side * 0.86, -0.51, 0))
-    bm = bmesh.new()
-    front = [bm.verts.new(to_blender(x, y, -8.02)) for x, y in ((-6, 3.35), (3, 3.35), (-1.5, 6.0))]
-    back = [bm.verts.new(to_blender(x, y, -14)) for x, y in ((-6, 3.35), (3, 3.35), (-1.5, 6.0))]
-    bm.faces.new(front)
-    bm.faces.new(back)
-    for i in range(3):
-        bm.faces.new((front[i], front[(i + 1) % 3], back[(i + 1) % 3], back[i]))
-    finish(bm, "Yard_Red")
-    bw.box("Yard_Wood", -8.05, -7.96, -0.2, 2.6, 3.0, -1.5)
-    for x in (-3.05, -1.5, 0.05):
-        bw.box("Yard_White", -8.05, -7.9, -0.2, 2.7, 0.14, x)
-    bw.box("Yard_White", -8.05, -7.9, 2.6, 2.75, 3.25, -1.5)
-    for x in (-5.95, 2.95):
-        bw.box("Yard_White", -8.1, -7.9, -0.2, 3.4, 0.2, x)
-    bw.box("Yard_White", -8.05, -7.9, 3.7, 4.7, 1.0, -1.5)
-    bw.box("Yard_Roof", -8.0, -7.85, 3.8, 4.6, 0.8, -1.5)
-    # Паркан
-    for i in range(16):
-        x = -17 + i * 2.2
-        if -6.5 < x < 3.5:
-            continue
-        bw.box("Yard_White", -8.6, -8.45, -0.2, 1.05, 0.15, x)
-    for x0, x1 in ((-17, -6.1), (3.1, 16)):
-        for y in (0.35, 0.75):
-            bw.box("Yard_White", -8.5, -8.42, y, y + 0.13, x1 - x0, (x0 + x1) / 2)
-    # Сіно: тюки лежать на боці
-    for x, y, z in ((-3.4, 0.42, -4.6), (-4.7, 0.42, -4.9), (-4.05, 1.4, -4.75), (3.6, 0.42, -5.6)):
-        tube("Yard_Hay", [(x - 0.5, y, z, 0.56), (x + 0.5, y, z, 0.56)], 10)
-    # Ящик під зброю
-    bw.box("Yard_Wood", -0.4, 0.4, -0.14, 0.55, 1.3, 6.0, 0.01)
-    for y in (0.0, 0.42):
-        bw.box("Yard_Hay", 0.39, 0.42, y, y + 0.1, 1.32, 6.0)
-    # Дерева
-    for x, z, h in ((-10, -12, 1.2), (6, -13, 1.35), (10.5, -11, 1.0), (14.5, -15, 1.4), (-15, -16, 1.4)):
-        tube("Yard_Wood", [(x, -0.2, z, 0.28 * h), (x, 2.2 * h, z, 0.17 * h)], 6)
-        blob("Yard_Leaf", (x, 3.2 * h, z), (1.6 * h, 1.5 * h, 1.6 * h))
-        blob("Yard_Leaf", (x + 0.8 * h, 2.6 * h, z + 0.5), (1.0 * h, 0.9 * h, 1.0 * h))
-    return None
-
-
 # ------------------------------------------------------------------ збірка
 
 def camera(ortho, position, target):
@@ -487,28 +429,18 @@ def show_only(roots):
 
 def main():
     bw.clear_scene()
+    wanted = bw.ARGS[2:] or list(ANIMALS)
     bodies, hands, info = {}, {}, []
-    for name, build in ANIMALS.items():
+    for name in wanted:
         result = []
-
-        def run(build=build):
-            result.append(build())
-        bodies[name] = bw.export_model(name, run, os.path.join(OUT, "Models"))
-        grip, icon_y, icon_size = result[0]
-        info.append((name, grip, icon_y, icon_size))
-        hands[name] = bw.export_model(name + "Hand", HANDS[name], os.path.join(OUT, "Models"))
-    yard_root = bw.export_model("Yard", yard, os.path.join(OUT, "..", "Environment"))
-
-    with open(os.path.join(PREVIEW, "characters.txt"), "w") as f:
-        for name, color in COLORS.items():
-            f.write("color %s %.4f %.4f %.4f\n" % ((name,) + color))
-        for name, grip, _, _ in info:
-            f.write("grip %s %.3f %.3f %.3f\n" % ((name,) + grip))
+        bodies[name] = skin.export_model(name, lambda: result.append(ANIMALS[name]()), os.path.join(OUT, "Models"))
+        info.append((name,) + result[0][1:])
+        hands[name] = skin.export_model(name + "Hand", HANDS[name], os.path.join(OUT, "Models"))
 
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_WORKBENCH"
     shading = scene.display.shading
-    shading.light, shading.color_type, shading.show_cavity = "STUDIO", "MATERIAL", True
+    shading.light, shading.color_type, shading.show_cavity = "STUDIO", "TEXTURE", True
     scene.display.render_aa = "8"
     scene.view_settings.view_transform = "Standard"
     scene.render.film_transparent = True
@@ -516,7 +448,7 @@ def main():
     # Портрети для меню
     icons = os.path.join(OUT, "Icons")
     os.makedirs(icons, exist_ok=True)
-    for name, _, y, size in info:
+    for name, y, size in info:
         show_only([bodies[name]])
         for obj in bodies[name].children:
             if "Arm" in obj.name:
@@ -524,23 +456,22 @@ def main():
         camera(size, (0.9, y + 0.25, 3), (0, y, 0.05))
         render(os.path.join(icons, name + ".png"), 256, 256)
 
-    for i, name in enumerate(ANIMALS):
-        bodies[name].location = to_blender((i - 3) * 1.0, 0, 0)
-        hands[name].location = to_blender((i - 3) * 0.22, 3, 0)
+    for i, name in enumerate(wanted):
+        x = i - (len(wanted) - 1) / 2
+        bodies[name].location = to_blender(x, 0, 0)
+        hands[name].location = to_blender(x * 0.22, 3, 0)
+    tag = "" if len(wanted) == len(ANIMALS) else "_" + wanted[0]
+    width = len(wanted) + 0.4
     show_only(list(bodies.values()))
-    camera(7.4, (2, 2.0, 6), (0, 0.95, 0))
-    render(os.path.join(PREVIEW, "animals_front.png"), 1800, 620)
-    camera(7.4, (-3, 2.0, -6), (0, 0.95, 0))
-    render(os.path.join(PREVIEW, "animals_back.png"), 1800, 620)
+    camera(width, (2, 2.0, 6), (0, 0.95, 0))
+    render(os.path.join(PREVIEW, "animals_front%s.png" % tag), int(width * 420), 860)
     show_only(list(hands.values()))
-    camera(1.7, (0.2, 4.2, -0.5), (0, 3, -0.12))
-    render(os.path.join(PREVIEW, "hands.png"), 1800, 700)
-    show_only([yard_root])
-    camera(24, (0, 2.2, 12), (0, 2.0, 0))
-    render(os.path.join(PREVIEW, "yard.png"), 1600, 700)
+    camera(0.3 + 0.22 * len(wanted), (0.2, 4.2, -0.5), (0, 3, -0.12))
+    render(os.path.join(PREVIEW, "hands%s.png" % tag), 1400, 900)
     for obj in bpy.data.objects:
         obj.hide_render = False
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "Characters.blend"))
+    if not tag:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "Characters.blend"))
     print("DONE")
 
 
