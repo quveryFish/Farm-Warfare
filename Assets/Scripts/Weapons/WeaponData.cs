@@ -2,6 +2,9 @@ using UnityEngine;
 
 public enum WeaponType { Automatic, Shotgun, Rifle, Pistol, Knife }
 
+// Три місця для зброї, які гравець заповнює в меню
+public enum WeaponSlot { Main, Pistol, Melee }
+
 // Як рухаються частини зброї під час стрільби та перезарядки
 public enum WeaponMechanism { Automatic, Pistol, Pump, BoltAction, Revolver, Melee }
 
@@ -55,6 +58,18 @@ public class WeaponData : ScriptableObject
     [Tooltip("Оптика на весь екран")]
     public bool scoped;
     public float moveSpeedMultiplier = 1f;
+    [Tooltip("Без спалаху дула і сліду від кулі")]
+    public bool suppressed;
+
+    [Header("Звук")]
+    public AudioClip shotSound;
+    public AudioClip suppressedSound;
+    [Tooltip("Висота звуків перезарядки: важча зброя звучить нижче")]
+    public float mechanicsPitch = 1f;
+
+    [Header("Модифікації")]
+    [Tooltip("Що можна поставити на цю зброю")]
+    public AttachmentData[] attachments;
 
     [Header("Положення в руках")]
     public Vector3 hipPosition = new Vector3(0.2f, -0.22f, 0.4f);
@@ -62,7 +77,49 @@ public class WeaponData : ScriptableObject
     public float aimDistance = 0.25f;
 
     public bool IsMelee => type == WeaponType.Knife;
+    public WeaponSlot Slot => IsMelee ? WeaponSlot.Melee : type == WeaponType.Pistol ? WeaponSlot.Pistol : WeaponSlot.Main;
     public float SecondsPerShot => 60f / roundsPerMinute;
+
+    // Рахує характеристики заново: заводські значення source і поставлені модифікації
+    public void ApplyAttachments(WeaponData source, AttachmentData[] fitted)
+    {
+        float magazine = source.magazineSize;
+        falloffStart = source.falloffStart;
+        falloffEnd = source.falloffEnd;
+        hipSpread = source.hipSpread;
+        aimSpread = source.aimSpread;
+        recoilUp = source.recoilUp;
+        recoilSide = source.recoilSide;
+        reloadTime = source.reloadTime;
+        aimTime = source.aimTime;
+        aimFov = source.aimFov;
+        scoped = source.scoped;
+        moveSpeedMultiplier = source.moveSpeedMultiplier;
+        suppressed = source.suppressed;
+
+        foreach (AttachmentData item in fitted)
+        {
+            if (item == null) continue;
+            magazine *= item.magazine;
+            falloffStart *= item.falloff;
+            falloffEnd *= item.falloff;
+            hipSpread *= item.hipSpread;
+            aimSpread *= item.aimSpread;
+            recoilUp *= item.recoil;
+            recoilSide *= item.recoil;
+            reloadTime *= item.reloadTime;
+            aimTime *= item.aimTime;
+            moveSpeedMultiplier *= item.moveSpeed;
+            suppressed |= item.suppressed;
+
+            if (item.slot != AttachmentSlot.Sight) continue;
+            // Коліматор не зменшує наближення, яке зброя мала й без нього
+            if (item.aimFov > 0f)
+                aimFov = item.scoped || source.scoped ? item.aimFov : Mathf.Min(source.aimFov, item.aimFov);
+            scoped = item.scoped;
+        }
+        magazineSize = Mathf.Max(1, Mathf.RoundToInt(magazine));
+    }
 
     public float DamageAt(float distance)
     {

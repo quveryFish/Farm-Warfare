@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 464f56a40a72ce441941baa75291e644, type: 3}
+  m_Name: RedDot
+  m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
+  displayName: "\u041A\u043E\u043B\u0456\u043C\u0430\u0442\u043E\u0440"
+  slot: 0
+  model: {fileID: 6839155174383142123, guid: a3148e9f31499f349a9f36ad760aa0ee, type: 3}
+  weaponPart: 
+  aimFov: 62
+  scoped: 0
+  suppressed: 0
+  magazine: 1
+  reloadTime: 1
+  recoil: 1
+  hipSpread: 1
+  aimSpread: 1
+  aimTime: 0.88
+  falloff: 1
+  moveSpeed: 1

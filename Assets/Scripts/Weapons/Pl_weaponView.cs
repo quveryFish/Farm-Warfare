@@ -156,7 +156,7 @@ public class Pl_weaponView : MonoBehaviour
         data = weapon;
         if (!models.TryGetValue(weapon, out active))
         {
-            active = new WeaponModel(weapon.model, transform);
+            active = new WeaponModel(weapon, transform);
             models.Add(weapon, active);
         }
         active.Root.SetActive(true);

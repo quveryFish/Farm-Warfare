@@ -7,6 +7,8 @@ blender --background --factory-startup --python build_weapons.py -- <папка 
 
 Рухомі частини (магазин, затвор, цівка, барабан...) - окремі об'єкти зі своєю
 точкою обертання: with group("Mag", y, z). Їх рухає Pl_weaponView.
+StockSight - заводський приціл, ховається під знімним. MagExtended і MagFast -
+змінні магазини, у грі видно лише один. Знімні приціли й глушники - окремі FBX (ATTACHMENTS).
 """
 import contextlib
 import math
@@ -19,13 +21,15 @@ from mathutils import Matrix, Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 FBX_DIR, PREVIEW_DIR = ARGS[0], ARGS[1]
+# Знімні частини лягають у сусідню папку Attachments
+ATTACHMENT_DIR = os.path.join(os.path.dirname(os.path.normpath(FBX_DIR)), "Attachments")
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 COLORS = {
     "Metal": (0.16, 0.17, 0.19), "Dark": (0.025, 0.025, 0.03), "Wood": (0.23, 0.09, 0.03),
     "Blade": (0.55, 0.57, 0.6), "Accent": (0.12, 0.15, 0.07), "Polymer": (0.045, 0.045, 0.05),
     "Glass": (0.02, 0.10, 0.16), "Brass": (0.6, 0.38, 0.1), "Red": (0.5, 0.03, 0.02),
-    "Glove": (0.42, 0.22, 0.09), "Sleeve": (0.09, 0.17, 0.32), "Cuff": (0.16, 0.27, 0.46),
+    "Lens": (0.2, 0.45, 0.6), "Reticle": (1.0, 0.05, 0.02),
 }
 parts = {}
 current = ("Body", (0, 0, 0))
@@ -164,17 +168,18 @@ def rail(z0, z1, y, mat="Dark", width=0.021):
 
 def sights(rear, front, y, rear_base, front_base, ears=True):
     """Цілик і мушка на одній висоті y, між ними чиста лінія."""
-    box("Dark", rear - 0.006, rear + 0.008, rear_base, y - 0.011, 0.026)
-    for side in (-1, 1):
-        box("Dark", rear - 0.003, rear + 0.004, y - 0.013, y, 0.007, side * 0.0095, 0.0008)
-        if ears:
-            ribbon("Dark", [(front, front_base), (front, y + 0.006)], 0.009, 0.0025, side * 0.011)
-    box("Dark", front - 0.008, front + 0.008, front_base - 0.004, front_base + 0.004, 0.024)
-    prism("Dark", [(front - 0.005, front_base), (front - 0.0015, y), (front + 0.0015, y), (front + 0.005, front_base)],
-          0.0035, bevel=0.0004)
+    with group("StockSight", 0, 0):
+        box("Dark", rear - 0.006, rear + 0.008, rear_base, y - 0.011, 0.026)
+        for side in (-1, 1):
+            box("Dark", rear - 0.003, rear + 0.004, y - 0.013, y, 0.007, side * 0.0095, 0.0008)
+            if ears:
+                ribbon("Dark", [(front, front_base), (front, y + 0.006)], 0.009, 0.0025, side * 0.011)
+        box("Dark", front - 0.008, front + 0.008, front_base - 0.004, front_base + 0.004, 0.024)
+        prism("Dark", [(front - 0.005, front_base), (front - 0.0015, y), (front + 0.0015, y), (front + 0.005, front_base)],
+              0.0035, bevel=0.0004)
 
 
-def curved_magazine(mat, z, y, length, depth, width, lean, bend):
+def curved_magazine(mat, z, y, length, depth, width, lean, bend, name="Mag", base="Dark"):
     """Вигнутий магазин: depth - розмір уздовж ствола."""
     front, back, steps = [], [], 3
     angle, cz, cy = math.radians(lean), z, y
@@ -186,9 +191,9 @@ def curved_magazine(mat, z, y, length, depth, width, lean, bend):
         cz += d.x * length / steps
         cy += d.y * length / steps
         angle += math.radians(bend) / steps
-    with group("Mag", y, z):
+    with group(name, y, z):
         prism(mat, front + back[::-1], width, bevel=0.004)
-        ribbon("Dark", [front[-1], back[-1]], 0.01, width + 0.006)
+        ribbon(base, [front[-1], back[-1]], 0.01 if base == "Dark" else 0.018, width + 0.006)
 
 
 def pistol_grip(mat, z=0.0, y=-0.012, length=0.1, slant=0.03, depth=0.045, width=0.032):
@@ -237,6 +242,8 @@ def assault_rifle():
     lathe("Metal", 0.004, [(0.4, 0.003), (0.6, 0.003)])
     sights(0.19, 0.57, 0.09, 0.068, 0.034)
     curved_magazine("Metal", 0.135, -0.012, 0.2, 0.06, 0.028, 5, 32)
+    curved_magazine("Metal", 0.135, -0.012, 0.275, 0.06, 0.03, 5, 46, "MagExtended")
+    curved_magazine("Polymer", 0.135, -0.012, 0.2, 0.06, 0.028, 5, 32, "MagFast", "Red")
     pistol_grip("Wood")
     trigger(0.045, -0.017)
     prism("Wood", [(-0.055, -0.014), (-0.055, 0.036), (-0.1, 0.036), (-0.285, 0.022), (-0.295, -0.095), (-0.262, -0.098), (-0.13, -0.03)],
@@ -267,6 +274,8 @@ def smg():
     prism("Polymer", [(0.2, -0.004), (0.24, -0.004), (0.236, -0.075), (0.222, -0.085), (0.206, -0.075)], 0.026, bevel=0.007, segments=3)
     prism("Polymer", [(0.085, -0.012), (0.085, -0.045), (0.145, -0.052), (0.145, -0.012)], 0.034, bevel=0.003)
     curved_magazine("Dark", 0.115, -0.035, 0.165, 0.042, 0.024, 4, 8)
+    curved_magazine("Dark", 0.115, -0.035, 0.25, 0.042, 0.024, 4, 14, "MagExtended")
+    curved_magazine("Dark", 0.115, -0.035, 0.165, 0.042, 0.024, 4, 8, "MagFast", "Red")
     pistol_grip("Polymer", slant=0.022, depth=0.042)
     trigger(0.045, -0.014, "Polymer")
     # Складаний приклад
@@ -295,6 +304,9 @@ def pump_shotgun():
     lathe("Metal", 0.004, [(0.195, 0.0125), (0.545, 0.0125), (0.547, 0.0145), (0.565, 0.0145), (0.572, 0.009)])
     box("Metal", 0.505, 0.52, 0.0, 0.04, 0.02, bevel=0.003)
     box("Dark", 0.19, 0.62, 0.0475, 0.052, 0.008, bevel=0.0008)
+    with group("MagExtended", 0.004, 0.57):
+        lathe("Metal", 0.004, [(0.56, 0.0135), (0.625, 0.0135), (0.632, 0.009)])
+        box("Dark", 0.6, 0.612, 0.0, 0.032, 0.022)
     # Рухоме цівʼя з канавками
     with group("Pump", 0.0, 0.365):
         prism("Wood", [(0.28, -0.016), (0.275, 0.012), (0.285, 0.022), (0.445, 0.022), (0.455, 0.012), (0.45, -0.016), (0.43, -0.022), (0.3, -0.022)], 0.05, bevel=0.011)
@@ -334,10 +346,12 @@ def auto_shotgun():
     lathe("Dark", 0.026, [(0.5, 0.0145), (0.503, 0.019), (0.522, 0.019), (0.524, 0.015), (0.534, 0.015), (0.536, 0.019), (0.555, 0.019)])
     barrel("Dark", 0.026, 0.553, 0.57, 0.019, 0.62)
     # Барабанний магазин
-    with group("Mag", -0.02, 0.14):
-        box("Polymer", 0.105, 0.175, -0.055, -0.015, 0.036, bevel=0.003)
-        cylx("Accent", 0.14, -0.105, 0.06, 0.05, seg=36, bevel=0.006)
-        cylx("Dark", 0.14, -0.105, 0.038, 0.056, seg=36)
+    for name, radius, hub in (("Mag", 0.06, "Dark"), ("MagExtended", 0.077, "Dark"), ("MagFast", 0.06, "Red")):
+        with group(name, -0.02, 0.14):
+            y = -0.045 - radius
+            box("Polymer", 0.105, 0.175, -0.055, -0.015, 0.036, bevel=0.003)
+            cylx("Accent", 0.14, y, radius, 0.05, seg=36, bevel=0.006)
+            cylx(hub, 0.14, y, radius * 0.63, 0.056, seg=36)
     pistol_grip("Polymer", slant=0.028)
     trigger(0.045, -0.019, "Polymer")
     # Приклад зі щокою
@@ -369,19 +383,23 @@ def sniper_rifle():
     barrel("Metal", 0.03, 0.858, 0.875, 0.0165)
     # Оптика
     axis = 0.1
-    lathe("Dark", axis, [(-0.075, 0.0165), (-0.072, 0.0205), (-0.02, 0.0205), (-0.008, 0.0135), (0.17, 0.0135), (0.2, 0.0255), (0.268, 0.0255), (0.27, 0.0235)], seg=32)
-    lathe("Glass", axis, [(0.269, 0.0225), (0.2712, 0.0225)], seg=32)
-    lathe("Glass", axis, [(-0.0762, 0.0155), (-0.074, 0.0155)], seg=32)
-    cylx("Dark", 0.08, axis, 0.011, 0.056, seg=24)
-    box("Dark", 0.062, 0.098, axis + 0.006, axis + 0.018, 0.03, bevel=0.003)
-    lathe("Metal", axis, [(0.066, 0.016), (0.094, 0.016)])
     rail(-0.055, 0.175, 0.045)
-    for z in (0.01, 0.14):
-        lathe("Metal", axis, [(z - 0.009, 0.017), (z + 0.009, 0.017)])
-        box("Metal", z - 0.009, z + 0.009, 0.05, axis - 0.008, 0.024, bevel=0.002)
-        screws([(z, 0.06)], 0.032, "Metal", 0.005)
-    with group("Mag", -0.02, 0.12):
-        prism("Dark", [(0.085, -0.005), (0.085, -0.068), (0.155, -0.075), (0.155, -0.005)], 0.028, bevel=0.004)
+    with group("StockSight", 0, 0):
+        lathe("Dark", axis, [(-0.075, 0.0165), (-0.072, 0.0205), (-0.02, 0.0205), (-0.008, 0.0135), (0.17, 0.0135), (0.2, 0.0255), (0.268, 0.0255), (0.27, 0.0235)], seg=32)
+        lathe("Glass", axis, [(0.269, 0.0225), (0.2712, 0.0225)], seg=32)
+        lathe("Glass", axis, [(-0.0762, 0.0155), (-0.074, 0.0155)], seg=32)
+        cylx("Dark", 0.08, axis, 0.011, 0.056, seg=24)
+        box("Dark", 0.062, 0.098, axis + 0.006, axis + 0.018, 0.03, bevel=0.003)
+        lathe("Metal", axis, [(0.066, 0.016), (0.094, 0.016)])
+        for z in (0.01, 0.14):
+            lathe("Metal", axis, [(z - 0.009, 0.017), (z + 0.009, 0.017)])
+            box("Metal", z - 0.009, z + 0.009, 0.05, axis - 0.008, 0.024, bevel=0.002)
+            screws([(z, 0.06)], 0.032, "Metal", 0.005)
+    for name, bottom, base in (("Mag", -0.068, "Dark"), ("MagExtended", -0.108, "Dark"), ("MagFast", -0.068, "Red")):
+        with group(name, -0.02, 0.12):
+            prism("Dark", [(0.085, -0.005), (0.085, bottom), (0.155, bottom - 0.007), (0.155, -0.005)], 0.028, bevel=0.004)
+            if name != "Mag":
+                prism(base, [(0.082, bottom), (0.082, bottom - 0.012), (0.158, bottom - 0.019), (0.158, bottom - 0.007)], 0.033)
     trigger(0.03, -0.03)
     screws([(0.07, -0.005), (0.18, -0.005), (-0.25, -0.03)], 0.0475)
     return 0.03, 0.877, axis, -0.03
@@ -407,6 +425,8 @@ def marksman_rifle():
     barrel("Metal", 0.03, 0.748, 0.77, 0.0135)
     sights(0.185, 0.66, 0.09, 0.062, 0.038)
     curved_magazine("Dark", 0.135, -0.01, 0.11, 0.068, 0.028, 3, 8)
+    curved_magazine("Dark", 0.135, -0.01, 0.18, 0.068, 0.028, 3, 16, "MagExtended")
+    curved_magazine("Dark", 0.135, -0.01, 0.11, 0.068, 0.028, 3, 8, "MagFast", "Red")
     trigger(0.045, -0.015)
     # Приклад із вирізом під великий палець
     prism("Wood", [(-0.06, -0.014), (-0.06, 0.034), (-0.3, 0.026), (-0.31, 0.0), (-0.115, 0.0), (-0.09, -0.012)], 0.042, bevel=0.01, segments=3)
@@ -433,9 +453,15 @@ def pistol():
     for i in range(4):
         box("Dark", rail_z + i * 0.014, rail_z + 0.007 + i * 0.014, 0.0, 0.006, 0.022, bevel=0.0008)
     pistol_grip("Polymer", 0.0, 0.004, 0.112, 0.03, 0.046, 0.031)
-    with group("Mag", -0.05, -0.012):
-        prism("Dark", [(0.0, -0.106), (-0.054, -0.1), (-0.056, -0.112), (-0.002, -0.118)], 0.034, bevel=0.003)
-        prism("Metal", [(0.018, -0.005), (-0.012, -0.005), (-0.044, -0.104), (-0.01, -0.108)], 0.02)
+    for name in ("Mag", "MagExtended", "MagFast"):
+        with group(name, -0.05, -0.012):
+            prism("Metal", [(0.018, -0.005), (-0.012, -0.005), (-0.044, -0.104), (-0.01, -0.108)], 0.02)
+            if name == "MagExtended":
+                prism("Metal", [(-0.004, -0.1), (-0.048, -0.1), (-0.06, -0.142), (-0.016, -0.148)], 0.024, bevel=0.003)
+                prism("Dark", [(-0.01, -0.142), (-0.062, -0.136), (-0.065, -0.148), (-0.013, -0.154)], 0.032, bevel=0.003)
+            else:
+                drop = 0.006 if name == "MagFast" else 0.0
+                prism("Dark" if name == "Mag" else "Red", [(0.0, -0.106), (-0.054, -0.1), (-0.056, -0.112 - drop), (-0.002, -0.118 - drop)], 0.034 + drop / 2, bevel=0.003)
     trigger(0.05, 0.003, "Polymer")
     box("Dark", 0.02, 0.062, 0.014, 0.019, 0.003, -0.0145)
     screws([(0.03, 0.01), (0.075, 0.011)], 0.029, r=0.0025)
@@ -534,71 +560,131 @@ WEAPONS = {
 }
 
 
-def hand():
-    """Права рука: пальці вздовж z, тильний бік угору, великий палець зліва (-x).
-    Початок координат - центр того, що рука стискає. Ліва - дзеркальна копія в Unity."""
-    with group("Palm", 0.03, -0.05):
-        prism("Glove", [(-0.056, 0.02), (-0.056, 0.044), (0.01, 0.05), (0.042, 0.043), (0.042, 0.019), (0.0, 0.0165)], 0.088, bevel=0.007)
-        prism("Cuff", [(-0.07, 0.012), (-0.07, 0.052), (-0.05, 0.05), (-0.05, 0.014)], 0.06, bevel=0.01)
-    for name, x, length in (("Index", -0.033, 1.0), ("Middle", -0.011, 1.08), ("Ring", 0.011, 1.0), ("Little", 0.032, 0.85)):
-        z, half = 0.036, 0.0105
-        for i, step in enumerate((0.036, 0.028, 0.022)):
-            step *= length
-            with group("%s%d" % (name, i + 1), 0.031, z, x):
-                prism("Glove", [(z - 0.005, 0.031 - half), (z - 0.005, 0.031 + half), (z + step + 0.003, 0.031 + half - 0.001), (z + step + 0.003, 0.031 - half + 0.001)],
-                      0.0205 - i * 0.001, x, 0.0035)
-            z += step
-            half -= 0.001
-    z = -0.034
-    for i, step in enumerate((0.044, 0.032)):
-        with group("Thumb%d" % (i + 1), 0.024, z, -0.04):
-            prism("Glove", [(z - 0.008, 0.012), (z - 0.008, 0.036), (z + step + 0.003, 0.034), (z + step + 0.003, 0.014)], 0.022 - i * 0.002, -0.04, 0.004)
-        z += step
-    # Передпліччя тягнеться від зап'ястя назад за межі екрана
-    with group("Forearm", 0.032, -0.062):
-        lathe("Sleeve", 0.032, [(-0.56, 0.05), (-0.3, 0.043), (-0.085, 0.03), (-0.06, 0.026)])
-        lathe("Cuff", 0.032, [(-0.108, 0.036), (-0.08, 0.034)])
+# ------------------------------------------------------------------ знімні частини
+
+def rings(mat, y, z, bands, seg=16):
+    """Пласкі кільця, обличчям до стрільця. bands - список (внутрішній, зовнішній радіус)."""
+    bm = bmesh.new()
+    for inner, outer in bands:
+        a = [bm.verts.new(to_blender(math.cos(t) * outer, y + math.sin(t) * outer, z)) for t in (2 * math.pi * i / seg for i in range(seg))]
+        if inner <= 0:
+            bm.faces.new(a)
+            continue
+        b = [bm.verts.new(to_blender(math.cos(t) * inner, y + math.sin(t) * inner, z)) for t in (2 * math.pi * i / seg for i in range(seg))]
+        for i in range(seg):
+            j = (i + 1) % seg
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    return finish(bm, mat)
+
+
+# Приціли: початок координат - верх планки. Lens - скло, Reticle - марка, її рухає WeaponModel.
+
+def red_dot():
+    box("Dark", -0.024, 0.02, -0.002, 0.009, 0.024, bevel=0.003)
+    box("Metal", -0.012, 0.0, 0.0, 0.006, 0.029)
+    prism("Polymer", [(-0.022, 0.008), (-0.02, 0.016), (0.0, 0.018), (0.012, 0.018), (0.012, 0.008)], 0.032, bevel=0.003)
+    for side in (-1, 1):
+        prism("Polymer", [(-0.002, 0.014), (0.004, 0.05), (0.012, 0.05), (0.012, 0.014)], 0.004, side * 0.0165)
+    box("Polymer", 0.003, 0.012, 0.046, 0.051, 0.037)
+    cylx("Red", -0.012, 0.012, 0.003, 0.034)
+    with group("Lens", 0.032, 0.007):
+        box("Lens", 0.0066, 0.0074, 0.018, 0.046, 0.029)
+    with group("Reticle", 0.032, 0.007):
+        rings("Reticle", 0.032, 0.007, [(0, 0.0014)])
+
+
+def holo():
+    box("Dark", -0.04, 0.036, -0.002, 0.01, 0.028, bevel=0.003)
+    prism("Accent", [(-0.038, 0.008), (-0.036, 0.018), (0.034, 0.018), (0.034, 0.008)], 0.038, bevel=0.003)
+    for side in (-1, 1):
+        prism("Accent", [(-0.014, 0.014), (-0.006, 0.056), (0.022, 0.056), (0.028, 0.014)], 0.004, side * 0.0205)
+    box("Accent", -0.006, 0.022, 0.052, 0.058, 0.045)
+    box("Metal", -0.03, -0.018, 0.0, 0.007, 0.034)
+    for z in (-0.034, -0.026):
+        box("Red", z, z + 0.005, 0.017, 0.0195, 0.012)
+    with group("Lens", 0.035, 0.004):
+        box("Lens", 0.0036, 0.0044, 0.018, 0.052, 0.037)
+    with group("Reticle", 0.035, 0.004):
+        rings("Reticle", 0.035, 0.004, [(0, 0.0009), (0.0052, 0.0062)], seg=24)
+
+
+def scope_4x():
+    axis = 0.036
+    lathe("Dark", axis, [(-0.075, 0.015), (-0.072, 0.0185), (-0.045, 0.0185), (-0.036, 0.0135), (0.03, 0.0135), (0.05, 0.02), (0.085, 0.02), (0.087, 0.018)], seg=32)
+    lathe("Glass", axis, [(0.086, 0.0175), (0.0882, 0.0175)], seg=32)
+    lathe("Glass", axis, [(-0.0762, 0.014), (-0.074, 0.014)], seg=32)
+    box("Metal", -0.03, 0.028, -0.002, 0.009, 0.026, bevel=0.003)
+    for z in (-0.022, 0.012):
+        box("Metal", z, z + 0.012, 0.006, axis - 0.006, 0.02)
+        lathe("Metal", axis, [(z, 0.016), (z + 0.012, 0.016)])
+    box("Dark", -0.004, 0.008, axis + 0.01, axis + 0.021, 0.014, bevel=0.003)
+    cylx("Dark", 0.002, axis, 0.0065, 0.044)
+
+
+# Глушники: початок координат - дульний зріз.
+
+def suppressor(length, radius, mat, bands):
+    lathe("Metal", 0, [(-0.014, radius * 0.82), (0.004, radius * 0.82)])
+    lathe(mat, 0, [(0.0, radius - 0.003), (0.004, radius), (length - 0.004, radius), (length, radius - 0.003), (length, 0.008)], seg=32)
+    lathe("Dark", 0, [(length - 0.001, 0.008), (length + 0.0003, 0.008)])
+    for z in bands:
+        lathe("Metal", 0, [(z, radius + 0.0008), (z + 0.006, radius + 0.0008)], seg=32)
+
+
+ATTACHMENTS = {
+    "RedDot": red_dot, "Holo": holo, "Scope4x": scope_4x,
+    "Suppressor": lambda: suppressor(0.16, 0.022, "Dark", (0.02, 0.134)),
+    "SuppressorShort": lambda: suppressor(0.085, 0.0225, "Accent", (0.062,)),
+}
+
+
+def clear_scene():
+    for obj in list(bpy.data.objects):
+        bpy.data.objects.remove(obj)
+
+
+def export_model(name, build, folder):
+    """Будує модель, зливає її частини за групами та зберігає FBX. Повертає корінь для .blend."""
+    parts.clear()
+    points = build()
+    root = bpy.data.objects.new(name + "_root", None)
+    bpy.context.scene.collection.objects.link(root)
+    joined, tris = [], 0
+    for (part, pivot), objects in parts.items():
+        bpy.ops.object.select_all(action="DESELECT")
+        for obj in objects:
+            obj.select_set(True)
+        bpy.context.view_layer.objects.active = objects[0]
+        if len(objects) > 1:
+            bpy.ops.object.join()
+        obj = bpy.context.view_layer.objects.active
+        obj.name = obj.data.name = part
+        obj.data.transform(Matrix.Translation(-to_blender(*pivot)))
+        obj.location = to_blender(*pivot)
+        obj.data.calc_loop_triangles()
+        tris += len(obj.data.loop_triangles)
+        joined.append(obj)
+    bpy.context.view_layer.update()
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in joined:
+        obj.select_set(True)
+    os.makedirs(folder, exist_ok=True)
+    bpy.ops.export_scene.fbx(
+        filepath=os.path.join(folder, name + ".fbx"), use_selection=True, object_types={"MESH"},
+        axis_forward="-Z", axis_up="Y", bake_space_transform=True, apply_scale_options="FBX_SCALE_ALL",
+        mesh_smooth_type="FACE", bake_anim=False)
+    print("POINT %s tris=%d parts=%s %s" % (name, tris, ",".join(o.name for o in joined), points))
+    for obj in joined:
+        obj.name = obj.data.name = name + "_" + obj.name
+        obj.parent = root
+        obj.hide_render = obj.name.split("_")[-1] in ("MagExtended", "MagFast", "Shell")
+    return root
 
 
 def main():
-    for obj in list(bpy.data.objects):
-        bpy.data.objects.remove(obj)
-    os.makedirs(FBX_DIR, exist_ok=True)
-
-    built = []
-    for name, build in list(WEAPONS.items()) + [("Hand", hand)]:
-        parts.clear()
-        points = build()
-        root = bpy.data.objects.new(name + "_root", None)
-        bpy.context.scene.collection.objects.link(root)
-        joined, tris = [], 0
-        for (part, pivot), objects in parts.items():
-            bpy.ops.object.select_all(action="DESELECT")
-            for obj in objects:
-                obj.select_set(True)
-            bpy.context.view_layer.objects.active = objects[0]
-            if len(objects) > 1:
-                bpy.ops.object.join()
-            obj = bpy.context.view_layer.objects.active
-            obj.name = obj.data.name = part
-            obj.data.transform(Matrix.Translation(-to_blender(*pivot)))
-            obj.location = to_blender(*pivot)
-            obj.data.calc_loop_triangles()
-            tris += len(obj.data.loop_triangles)
-            joined.append(obj)
-        bpy.context.view_layer.update()
-        bpy.ops.object.select_all(action="DESELECT")
-        for obj in joined:
-            obj.select_set(True)
-        bpy.ops.export_scene.fbx(
-            filepath=os.path.join(FBX_DIR, name + ".fbx"), use_selection=True, object_types={"MESH"},
-            axis_forward="-Z", axis_up="Y", bake_space_transform=True, apply_scale_options="FBX_SCALE_ALL",
-            mesh_smooth_type="FACE", bake_anim=False)
-        print("POINT %s tris=%d parts=%s %s" % (name, tris, ",".join(o.name for o in joined), points))
-        for obj in joined:
-            obj.name = obj.data.name = name + "_" + obj.name
-            obj.parent = root
-        built.append(root)
+    clear_scene()
+    built = [export_model(name, build, FBX_DIR) for name, build in WEAPONS.items()]
+    built += [export_model(name, build, ATTACHMENT_DIR) for name, build in ATTACHMENTS.items()]
 
     # Розкладаємо в .blend рядами, щоб було зручно редагувати
     for i, obj in enumerate(built):
@@ -622,12 +708,12 @@ def preview(built):
     scene.world.color = (0.5, 0.5, 0.52)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.data.type = "ORTHO"
-    cam.data.ortho_scale = 3.1
+    cam.data.ortho_scale = 4.0
     scene.collection.objects.link(cam)
     scene.camera = cam
     scene.render.resolution_x, scene.render.resolution_y = 1800, 1500
     for label, direction in (("right", 1), ("left", -1)):
-        target = Vector((-0.65, 0, -0.86))
+        target = Vector((-0.65, 0, -1.45))
         offset = Vector((0.5, -4 * direction, 1.0))
         cam.location = target + offset
         cam.rotation_euler = (-offset).to_track_quat("-Z", "Y").to_euler()
@@ -635,4 +721,5 @@ def preview(built):
         bpy.ops.render.render(write_still=True)
 
 
-main()
+if __name__ == "__main__":
+    main()

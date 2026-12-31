@@ -22,11 +22,6 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Cuff
-    second: {fileID: 2100000, guid: a32d261a93cd43840a5d980ae445da66, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
       name: Dark
     second: {fileID: 2100000, guid: 0e6f685abf9cc4b4d935253e5d4285ed, type: 2}
   - first:
@@ -34,11 +29,6 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Glass
     second: {fileID: 2100000, guid: 4f83de9e6f3a40d4397ad42a227e9c16, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Glove
-    second: {fileID: 2100000, guid: adb1d69a2782b6449b8b8cbee894cd12, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -54,11 +44,6 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Red
     second: {fileID: 2100000, guid: 5d65174e0f4088c4f80b86678b840351, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Sleeve
-    second: {fileID: 2100000, guid: 542fc3b145a30fc4fa972483328ee6d4, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

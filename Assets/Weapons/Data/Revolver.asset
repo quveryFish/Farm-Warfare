@@ -39,5 +39,12 @@ MonoBehaviour:
   aimFov: 68
   scoped: 0
   moveSpeedMultiplier: 1
+  suppressed: 0
+  shotSound: {fileID: 8300000, guid: c4c4e5aaea28afe4680ec2c3a29b9684, type: 3}
+  suppressedSound: {fileID: 0}
+  mechanicsPitch: 1
+  attachments:
+  - {fileID: 11400000, guid: ca6fd1f5386405a40b7186894bb05ef8, type: 2}
+  - {fileID: 11400000, guid: 5b5d58cd00d74104d9001e72fdcbc7fc, type: 2}
   hipPosition: {x: 0.17, y: -0.17, z: 0.42}
   aimDistance: 0.4
