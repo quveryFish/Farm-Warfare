@@ -1,0 +1,13 @@
+using UnityEngine;
+
+// Один персонаж. Новий: Create > Farm Warfare > Character, потім додати його в GameCatalog.
+[CreateAssetMenu(menuName = "Farm Warfare/Character", fileName = "NewCharacter")]
+public class CharacterData : ScriptableObject
+{
+    public string displayName = "Персонаж";
+    public Texture2D icon;
+    [Tooltip("Уся тварина, з компонентом CharacterModel")]
+    public CharacterModel model;
+    [Tooltip("Права рука від першої особи. Ліва - її дзеркальна копія")]
+    public GameObject hands;
+}

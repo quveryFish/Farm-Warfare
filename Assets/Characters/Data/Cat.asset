@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88a6944c49869b04cb67c8a57af3fce9, type: 3}
+  m_Name: Cat
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  displayName: "\u041A\u0456\u0442"
+  icon: {fileID: 2800000, guid: f477766e178b37244a2d1ca509deadec, type: 3}
+  model: {fileID: 1744923254878006237, guid: 9d99e48e4a24df349bf65909225cebb1, type: 3}
+  hands: {fileID: 8563183398922034310, guid: 25129fab8b2f2e146a70b6005a3eb249, type: 3}

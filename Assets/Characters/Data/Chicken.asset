@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88a6944c49869b04cb67c8a57af3fce9, type: 3}
+  m_Name: Chicken
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  displayName: "\u041A\u0443\u0440\u043A\u0430"
+  icon: {fileID: 2800000, guid: e9813ea98c8cd4f4898dc708695c1b53, type: 3}
+  model: {fileID: 5620857964047038535, guid: 3fda328c9f931b34d9e8d7e382c3f850, type: 3}
+  hands: {fileID: 5151757545048587519, guid: d90522cad5e6512459376e95bb44125e, type: 3}
