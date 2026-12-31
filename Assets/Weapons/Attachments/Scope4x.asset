@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 464f56a40a72ce441941baa75291e644, type: 3}
   m_Name: Scope4x
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: "\u041E\u043F\u0442\u0438\u043A\u0430 4x"
+  displayName: 4x Scope
   slot: 0
   model: {fileID: 5394711030148624303, guid: c85a2a388af61064a9bf9c5b4e8c4b39, type: 3}
   weaponPart: 

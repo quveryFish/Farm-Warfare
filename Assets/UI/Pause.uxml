@@ -2,10 +2,10 @@
     <ui:Template name="Settings" src="Settings.uxml" />
     <ui:VisualElement name="pause" class="overlay pause hidden">
         <ui:VisualElement class="pause-box">
-            <ui:Label text="Пауза" class="heading" />
-            <ui:Button name="continueButton" text="Продовжити" class="nav-button" />
-            <ui:Button name="settingsButton" text="Налаштування" class="nav-button" />
-            <ui:Button name="menuButton" text="У головне меню" class="nav-button" />
+            <ui:Label text="Paused" class="heading" />
+            <ui:Button name="continueButton" text="Resume" class="nav-button" />
+            <ui:Button name="settingsButton" text="Settings" class="nav-button" />
+            <ui:Button name="menuButton" text="Main menu" class="nav-button" />
         </ui:VisualElement>
         <ui:Instance name="settingsPage" template="Settings" class="panel pause-settings hidden" />
     </ui:VisualElement>

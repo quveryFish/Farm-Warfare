@@ -97,6 +97,6 @@ public class WeaponHand
         foreach (Transform child in hand.GetComponentsInChildren<Transform>())
             if (child.name == childName) return child;
         if (!required) return null;
-        throw new MissingReferenceException("У моделі руки немає частини " + childName);
+        throw new MissingReferenceException("The hand model has no part " + childName);
     }
 }

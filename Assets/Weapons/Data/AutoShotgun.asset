@@ -12,8 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5b4239b7643772a43803e8b0edbf2a88, type: 3}
   m_Name: AutoShotgun
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
-  displayName: "\u0410\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u043D\u0438\u0439
-    \u0434\u0440\u043E\u0431\u043E\u0432\u0438\u043A"
+  displayName: Auto Shotgun
   type: 1
   mechanism: 0
   model: {fileID: 1622334996046640392, guid: b58d509ecd5612d4999228bd184d3f0d, type: 3}

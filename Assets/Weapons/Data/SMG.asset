@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5b4239b7643772a43803e8b0edbf2a88, type: 3}
   m_Name: SMG
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
-  displayName: "\u041F\u0456\u0441\u0442\u043E\u043B\u0435\u0442-\u043A\u0443\u043B\u0435\u043C\u0435\u0442"
+  displayName: Submachine Gun
   type: 0
   mechanism: 0
   model: {fileID: 4325256831300979797, guid: 1d447ced608f1d74e9003e9abcc2ee91, type: 3}

@@ -107,10 +107,10 @@ public class Pl_lifeHud : MonoBehaviour
         style.alignment = TextAnchor.MiddleCenter;
         style.normal.textColor = Color.white;
         style.fontSize = Mathf.RoundToInt(56f * scale);
-        GUI.Label(new Rect(0f, Screen.height * 0.2f, Screen.width, 80f * scale), "Тебе вбито", style);
+        GUI.Label(new Rect(0f, Screen.height * 0.2f, Screen.width, 80f * scale), "You were killed", style);
         style.fontSize = Mathf.RoundToInt(28f * scale);
         GUI.Label(new Rect(0f, Screen.height * 0.2f + 80f * scale, Screen.width, 50f * scale),
-            "Переродження через " + Mathf.CeilToInt(life.RespawnIn), style);
+            "Respawning in " + Mathf.CeilToInt(life.RespawnIn), style);
     }
 
     private static void Draw(Rect area, Texture texture, Color color)

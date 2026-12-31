@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 88a6944c49869b04cb67c8a57af3fce9, type: 3}
   m_Name: Cat
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
-  displayName: "\u041A\u0456\u0442"
+  displayName: Cat
   icon: {fileID: 2800000, guid: f477766e178b37244a2d1ca509deadec, type: 3}
   model: {fileID: 1744923254878006237, guid: 9d99e48e4a24df349bf65909225cebb1, type: 3}
   animal: {fileID: 2244406491903623965, guid: 05c8282f9fa57214297faf52aee590ff, type: 3}

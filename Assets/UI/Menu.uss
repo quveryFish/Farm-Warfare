@@ -209,7 +209,7 @@
 .setting {
     flex-direction: row;
     align-items: center;
-    height: 58px;
+    height: 52px;
 }
 
 .setting-name {
@@ -221,6 +221,64 @@
     width: 70px;
     -unity-text-align: middle-right;
     -unity-font-style: bold;
+}
+
+.setting-note {
+    margin-left: 12px;
+    font-size: 18px;
+    color: var(--text-dim);
+}
+
+/* Прокручується, коли не вміщається */
+.settings-scroll {
+    flex-basis: 0;
+}
+
+.settings-scroll .unity-scroller--vertical {
+    width: 10px;
+    margin-left: 6px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.settings-scroll .unity-scroller--vertical > .unity-repeat-button {
+    display: none;
+}
+
+.settings-scroll .unity-scroller--vertical > .unity-slider {
+    margin: 0;
+}
+
+.settings-scroll .unity-scroller--vertical .unity-base-slider__tracker {
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.settings-scroll .unity-scroller--vertical .unity-base-slider__dragger {
+    left: 0;
+    width: 10px;
+    border-width: 0;
+    border-radius: 5px;
+    background-color: var(--button-hover);
+}
+
+.key-row {
+    height: 48px;
+}
+
+.key {
+    width: 158px;
+    height: 40px;
+    padding: 2px 4px;
+    margin-right: 8px;
+    font-size: 18px;
+    -unity-text-align: middle-center;
+}
+
+.reset-keys {
+    width: 360px;
+    height: 46px;
+    margin-top: 10px;
 }
 
 .setting > Slider, .setting > DropdownField {
@@ -303,6 +361,6 @@
 }
 
 .pause-settings {
-    height: 640px;
+    height: 1000px;
     flex-grow: 0;
 }

@@ -58,6 +58,13 @@ public static class GameSettings
         set => Set("Fullscreen", value ? 1 : 0);
     }
 
+    // true - натиснув раз і біжиш, false - біжиш, поки тримаєш клавішу
+    public static bool SprintToggle
+    {
+        get => PlayerPrefs.GetInt(Prefix + "SprintToggle", 1) == 1;
+        set => Set("SprintToggle", value ? 1 : 0);
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Apply()
     {

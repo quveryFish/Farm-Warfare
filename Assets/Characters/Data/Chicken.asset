@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 88a6944c49869b04cb67c8a57af3fce9, type: 3}
   m_Name: Chicken
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
-  displayName: "\u041A\u0443\u0440\u043A\u0430"
+  displayName: Chicken
   icon: {fileID: 2800000, guid: e9813ea98c8cd4f4898dc708695c1b53, type: 3}
   model: {fileID: 5620857964047038535, guid: 3fda328c9f931b34d9e8d7e382c3f850, type: 3}
   animal: {fileID: 7646466017131322834, guid: 758621c1bbdc9c647a463433e75e0f3b, type: 3}

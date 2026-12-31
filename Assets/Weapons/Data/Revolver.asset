@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5b4239b7643772a43803e8b0edbf2a88, type: 3}
   m_Name: Revolver
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
-  displayName: "\u0420\u0435\u0432\u043E\u043B\u044C\u0432\u0435\u0440"
+  displayName: Revolver
   type: 3
   mechanism: 4
   model: {fileID: 6549582091126185245, guid: f460ab5ca3dbb0841b9ecec2c08bf98f, type: 3}

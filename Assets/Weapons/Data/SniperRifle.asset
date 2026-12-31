@@ -12,8 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5b4239b7643772a43803e8b0edbf2a88, type: 3}
   m_Name: SniperRifle
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
-  displayName: "\u0421\u043D\u0430\u0439\u043F\u0435\u0440\u0441\u044C\u043A\u0430
-    \u0433\u0432\u0438\u043D\u0442\u0456\u0432\u043A\u0430"
+  displayName: Sniper Rifle
   type: 2
   mechanism: 3
   model: {fileID: 2472335964596026274, guid: 543f9c8a0fb790d41b3219bd99a3c9f3, type: 3}

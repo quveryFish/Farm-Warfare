@@ -4,7 +4,7 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Farm Warfare/Character", fileName = "NewCharacter")]
 public class CharacterData : ScriptableObject
 {
-    public string displayName = "Персонаж";
+    public string displayName = "Character";
     public Texture2D icon;
     [Tooltip("Уся тварина, з компонентом CharacterModel")]
     public CharacterModel model;

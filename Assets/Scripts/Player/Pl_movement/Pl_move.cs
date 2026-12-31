@@ -64,6 +64,7 @@ public class Pl_move : MonoBehaviour
 
     private Vector2 moveInput;
     private bool sprintToggled;
+    private bool sprintByToggle;
     private bool crouchHeld;
     private float jumpBufferTimer;
     private float slideBufferTimer;
@@ -148,8 +149,16 @@ public class Pl_move : MonoBehaviour
         animalRunSpeed = run;
     }
 
+    private void ApplySettings()
+    {
+        if (sprintByToggle != GameSettings.SprintToggle) sprintToggled = false;
+        sprintByToggle = GameSettings.SprintToggle;
+    }
+
     private void OnEnable()
     {
+        ApplySettings();
+        GameSettings.Changed += ApplySettings;
         moveAction.Enable();
         jumpAction.Enable();
         sprintAction.Enable();
@@ -158,6 +167,7 @@ public class Pl_move : MonoBehaviour
 
     private void OnDisable()
     {
+        GameSettings.Changed -= ApplySettings;
         moveAction.Disable();
         jumpAction.Disable();
         sprintAction.Disable();
@@ -178,7 +188,8 @@ public class Pl_move : MonoBehaviour
         moveInput = Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f);
         crouchHeld = crouchAction.IsPressed();
 
-        if (sprintAction.WasPressedThisFrame()) sprintToggled = !sprintToggled;
+        if (!sprintByToggle) sprintToggled = sprintAction.IsPressed();
+        else if (sprintAction.WasPressedThisFrame()) sprintToggled = !sprintToggled;
 
         // Натискання запам'ятовуємо, щоб FixedUpdate його не пропустив
         if (jumpAction.WasPressedThisFrame()) jumpBufferTimer = jumpBufferTime;

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5b4239b7643772a43803e8b0edbf2a88, type: 3}
   m_Name: Machete
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
-  displayName: "\u041C\u0430\u0447\u0435\u0442\u0435"
+  displayName: Machete
   type: 4
   mechanism: 5
   model: {fileID: 6866289980998165066, guid: 7ef6fed91d0886d469ae8c6605970654, type: 3}

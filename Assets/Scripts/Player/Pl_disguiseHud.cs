@@ -4,17 +4,34 @@ using UnityEngine;
 [RequireComponent(typeof(Pl_disguise))]
 public class Pl_disguiseHud : MonoBehaviour
 {
-    private const string AnimalKeys =
-        "[1] [2] [3] або постріл - дістати зброю\n[E] їсти   [V] голос   [C] лягти\n[Shift] біг   [Space] стрибок";
 
     [SerializeField] private Pl_cameraMove look;
 
     private Pl_disguise disguise;
     private GUIStyle style;
+    private string animalKeys;
 
     private void Awake()
     {
         disguise = GetComponent<Pl_disguise>();
+    }
+
+    private void OnEnable()
+    {
+        ShowKeys();
+        KeyBindings.Changed += ShowKeys;
+    }
+
+    private void OnDisable()
+    {
+        KeyBindings.Changed -= ShowKeys;
+    }
+
+    private void ShowKeys()
+    {
+        animalKeys = "[1] [2] [3] or shoot - draw a weapon\n[E] eat   [V] sound   ["
+            + KeyBindings.MainKeyName(KeyBindings.Row.Crouch) + "] lie down\n["
+            + KeyBindings.MainKeyName(KeyBindings.Row.Sprint) + "] sprint   [Space] jump";
     }
 
     private void OnGUI()
@@ -22,10 +39,10 @@ public class Pl_disguiseHud : MonoBehaviour
         if (Event.current.type != EventType.Repaint || look.MenuOpen || !disguise.enabled) return;
 
         string text;
-        if (disguise.IsAnimal) text = AnimalKeys;
+        if (disguise.IsAnimal) text = animalKeys;
         else if (!disguise.IsArmed) return;
-        else if (disguise.HideCooldown > 0f) text = "Сховатися можна через " + Mathf.CeilToInt(disguise.HideCooldown) + " с";
-        else text = "[T] стати твариною";
+        else if (disguise.HideCooldown > 0f) text = "You can hide in " + Mathf.CeilToInt(disguise.HideCooldown) + " s";
+        else text = "[T] become an animal";
 
         float scale = Screen.height / 1080f;
         style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerLeft, wordWrap = false };

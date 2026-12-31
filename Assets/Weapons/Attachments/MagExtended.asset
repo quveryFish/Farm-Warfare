@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 464f56a40a72ce441941baa75291e644, type: 3}
   m_Name: MagExtended
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: "\u0417\u0431\u0456\u043B\u044C\u0448\u0435\u043D\u0438\u0439"
+  displayName: Extended
   slot: 2
   model: {fileID: 0}
   weaponPart: MagExtended

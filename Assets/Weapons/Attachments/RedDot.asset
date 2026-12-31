@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 464f56a40a72ce441941baa75291e644, type: 3}
   m_Name: RedDot
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: "\u041A\u043E\u043B\u0456\u043C\u0430\u0442\u043E\u0440"
+  displayName: Red Dot
   slot: 0
   model: {fileID: 6839155174383142123, guid: a3148e9f31499f349a9f36ad760aa0ee, type: 3}
   weaponPart: 

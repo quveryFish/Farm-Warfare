@@ -27,6 +27,7 @@ public class PauseMenu : MonoBehaviour
 
     private void Update()
     {
+        if (KeyBindings.Listening) return;
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) SetOpen(!look.MenuOpen);
     }
 

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 88a6944c49869b04cb67c8a57af3fce9, type: 3}
   m_Name: Horse
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
-  displayName: "\u041A\u0456\u043D\u044C"
+  displayName: Horse
   icon: {fileID: 2800000, guid: 7c3ca18ca9a46ce4c98226c1f8eb317d, type: 3}
   model: {fileID: 1786419125374578749, guid: 78a30abb2886e794e86434e7cad5b947, type: 3}
   animal: {fileID: 164150716884641211, guid: aa0bf0f5c4fcf6247976389e804869fd, type: 3}

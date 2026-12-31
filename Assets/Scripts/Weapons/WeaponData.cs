@@ -12,7 +12,7 @@ public enum WeaponMechanism { Automatic, Pistol, Pump, BoltAction, Revolver, Mel
 [CreateAssetMenu(menuName = "Farm Warfare/Weapon", fileName = "NewWeapon")]
 public class WeaponData : ScriptableObject
 {
-    public string displayName = "Зброя";
+    public string displayName = "Weapon";
     public WeaponType type;
     public WeaponMechanism mechanism;
     [Tooltip("Префаб моделі з дочірніми об'єктами Muzzle (дуло) і Sight (приціл)")]

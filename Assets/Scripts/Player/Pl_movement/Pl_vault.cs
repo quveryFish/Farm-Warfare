@@ -181,6 +181,6 @@ public class Pl_vault : MonoBehaviour
 
         promptStyle ??= new GUIStyle(GUI.skin.box) { fontSize = 20, alignment = TextAnchor.MiddleCenter };
         GUI.Box(new Rect(Screen.width / 2f - 110f, Screen.height * 0.65f, 220f, 36f),
-            "[Space] Перелізти", promptStyle);
+            "[Space] Climb over", promptStyle);
     }
 }

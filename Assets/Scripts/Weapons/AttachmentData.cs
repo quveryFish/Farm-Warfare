@@ -10,7 +10,7 @@ public class AttachmentData : ScriptableObject
 {
     public const int SlotCount = 3;
 
-    public string displayName = "Модифікація";
+    public string displayName = "Attachment";
     public AttachmentSlot slot;
     [Tooltip("Префаб прицілу (з об'єктом Sight) або глушника (з об'єктом Muzzle)")]
     public GameObject model;

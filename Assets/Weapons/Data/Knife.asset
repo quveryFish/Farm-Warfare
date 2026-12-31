@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5b4239b7643772a43803e8b0edbf2a88, type: 3}
   m_Name: Knife
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
-  displayName: "\u0411\u043E\u0439\u043E\u0432\u0438\u0439 \u043D\u0456\u0436"
+  displayName: Combat Knife
   type: 4
   mechanism: 5
   model: {fileID: 3648124748049607007, guid: 1e40870296756bd488388d7079813207, type: 3}

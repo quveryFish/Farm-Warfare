@@ -125,7 +125,7 @@ public class Pl_weaponHud : MonoBehaviour
 
         string reserve = weapons.InfiniteReserve ? "\u221E" : weapons.Reserve.ToString();
         string ammo = weapons.IsReloading && !data.reloadOneByOne
-            ? "Перезарядка..."
+            ? "Reloading..."
             : weapons.Ammo + " / " + reserve;
         GUI.Label(new Rect(x, y + 34f * scale, width, 64f * scale), ammo, ammoStyle);
     }

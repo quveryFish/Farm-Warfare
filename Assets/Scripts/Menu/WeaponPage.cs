@@ -5,8 +5,8 @@ using UnityEngine.UIElements;
 // Сторінка "Зброя": три слоти, зброя для вибраного слота, її модифікації та характеристики.
 public class WeaponPage
 {
-    private static readonly string[] SlotNames = { "Головна зброя", "Пістолет", "Ближній бій" };
-    private static readonly string[] ModNames = { "Приціл", "Дуло", "Магазин" };
+    private static readonly string[] SlotNames = { "Primary", "Pistol", "Melee" };
+    private static readonly string[] ModNames = { "Sight", "Muzzle", "Magazine" };
 
     private readonly GameCatalog catalog;
     private readonly Action<WeaponData> shown;
@@ -64,7 +64,7 @@ public class WeaponPage
         var row = new VisualElement();
         row.AddToClassList("row");
         mods.Add(row);
-        Choice(row, "Стандарт", current == null, () => PlayerChoice.SetMod(weapon, type, null)).AddToClassList("mod");
+        Choice(row, "Standard", current == null, () => PlayerChoice.SetMod(weapon, type, null)).AddToClassList("mod");
         foreach (AttachmentData item in weapon.attachments)
             if (item.slot == type)
                 Choice(row, item.displayName, item == current, () => PlayerChoice.SetMod(weapon, type, item)).AddToClassList("mod");
@@ -77,20 +77,20 @@ public class WeaponPage
 
         stats.Clear();
         string damage = stock.pellets > 1 ? stock.pellets + " x " + stock.damage.ToString("0") : stock.damage.ToString("0");
-        Stat("Шкода", damage, "");
-        Stat(stock.IsMelee ? "Ударів за хвилину" : "Пострілів за хвилину", stock.roundsPerMinute.ToString("0"), "");
-        if (stock.IsMelee) Stat("Довжина удару, м", stock.range.ToString("0.0"), "");
+        Stat("Damage", damage, "");
+        Stat(stock.IsMelee ? "Hits per minute" : "Shots per minute", stock.roundsPerMinute.ToString("0"), "");
+        if (stock.IsMelee) Stat("Reach, m", stock.range.ToString("0.0"), "");
         else
         {
-            Stat("Набоїв у магазині", stock.magazineSize, now.magazineSize, "0", true);
-            Stat(stock.reloadOneByOne ? "Час на один набій, с" : "Перезарядка, с", stock.reloadTime, now.reloadTime, "0.00", false);
-            Stat("Прицілювання, с", stock.aimTime, now.aimTime, "0.00", false);
-            Stat("Віддача", stock.recoilUp, now.recoilUp, "0.00", false);
-            Stat("Розкид від стегна, °", stock.hipSpread, now.hipSpread, "0.00", false);
-            Stat("Розкид у прицілі, °", stock.aimSpread, now.aimSpread, "0.00", false);
-            Stat("Повна шкода до, м", stock.falloffStart, now.falloffStart, "0", true);
+            Stat("Magazine size", stock.magazineSize, now.magazineSize, "0", true);
+            Stat(stock.reloadOneByOne ? "Reload per shell, s" : "Reload, s", stock.reloadTime, now.reloadTime, "0.00", false);
+            Stat("Aim time, s", stock.aimTime, now.aimTime, "0.00", false);
+            Stat("Recoil", stock.recoilUp, now.recoilUp, "0.00", false);
+            Stat("Hip spread, °", stock.hipSpread, now.hipSpread, "0.00", false);
+            Stat("Aimed spread, °", stock.aimSpread, now.aimSpread, "0.00", false);
+            Stat("Full damage up to, m", stock.falloffStart, now.falloffStart, "0", true);
         }
-        Stat("Швидкість руху, %", stock.moveSpeedMultiplier * 100f, now.moveSpeedMultiplier * 100f, "0", true);
+        Stat("Movement speed, %", stock.moveSpeedMultiplier * 100f, now.moveSpeedMultiplier * 100f, "0", true);
         UnityEngine.Object.Destroy(now);
     }
 

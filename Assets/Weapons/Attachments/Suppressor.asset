@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 464f56a40a72ce441941baa75291e644, type: 3}
   m_Name: Suppressor
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: "\u0413\u043B\u0443\u0448\u043D\u0438\u043A"
+  displayName: Suppressor
   slot: 1
   model: {fileID: 3744526773377959684, guid: 260bcdc8a5067534caf7f9385f50383d, type: 3}
   weaponPart: 

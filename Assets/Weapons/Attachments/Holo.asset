@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 464f56a40a72ce441941baa75291e644, type: 3}
   m_Name: Holo
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
-  displayName: "\u0413\u043E\u043B\u043E\u0433\u0440\u0430\u0444"
+  displayName: Holographic
   slot: 0
   model: {fileID: 8868708130181123549, guid: dace9e447b2c5c04d821f99c42395b78, type: 3}
   weaponPart: 
