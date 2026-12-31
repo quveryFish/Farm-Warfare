@@ -1,34 +1,181 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+// Погляд від першої особи: поворот, висота очей і FOV.
+// Rigidbody гравця не обертається: якщо крутити його через transform,
+// ламається інтерполяція і картинка смикається. Крутяться лише камера та модель.
 public class Pl_cameraMove : MonoBehaviour
 {
-    // Variables
-    public Transform player;
-    public float mouseSensitivity = 2f;
-    float cameraVerticalRotation = 0f;
-    void Start()
-    {
-        // Lock and Hide the Cursor
-        Cursor.visible = false;
-        Cursor.lockState = CursorLockMode.Locked;
+    // Скільки градусів дає один піксель миші при чутливості 1 (як у старого "Mouse X")
+    private const float DegreesPerPixel = 0.05f;
 
+    [SerializeField] private InputActionAsset inputActions;
+    [SerializeField] private Pl_move playerMove;
+    [SerializeField] private Transform model;
+
+    [Header("Чутливість")]
+    [SerializeField] private float mouseSensitivity = 1f;
+    [SerializeField] private float gamepadSensitivity = 180f;
+    [SerializeField] private float maxPitch = 89f;
+
+    [Header("FOV")]
+    [SerializeField] private float sprintFovBonus = 8f;
+    [SerializeField] private float slideFovBonus = 14f;
+    [SerializeField] private float fovSmoothTime = 0.12f;
+
+    [Header("Висота очей")]
+    [SerializeField] private float crouchSmoothTime = 0.07f;
+
+    [Header("Перелізання")]
+    [SerializeField] private float vaultTilt = 5f;
+
+    [Header("Віддача")]
+    [SerializeField] private float recoilSharpness = 30f;
+    [Tooltip("Через скільки секунд після пострілу приціл починає повертатися")]
+    [SerializeField] private float recoilRecoveryDelay = 0.12f;
+    [SerializeField] private float recoilRecoverySpeed = 25f;
+
+    // Віддача зберігається окремо від погляду: x - вбік, y - вгору
+    private Vector2 recoil;
+    private Vector2 recoilTarget;
+    private float recoilTimer;
+    private float aimProgress;
+    private float aimFov;
+    private float baseFov;
+
+    private Pl_vault vault;
+    private Camera cam;
+    private InputAction lookAction;
+    private float pitch;
+    private float normalFov;
+    private float fovVelocity;
+    private float standEyeHeight;
+    private float eyeVelocity;
+
+    // Горизонтальний напрямок погляду, відносно нього рухається гравець
+    public float Yaw { get; private set; }
+
+    private void Awake()
+    {
+        cam = GetComponent<Camera>();
+        vault = playerMove.GetComponent<Pl_vault>();
+        normalFov = cam.fieldOfView;
+        baseFov = normalFov;
+        standEyeHeight = transform.localPosition.y;
+        Yaw = transform.eulerAngles.y;
+        lookAction = inputActions.FindAction("Player/Look", true);
     }
-    void Update()
+
+    private void OnEnable()
     {
-        // Collect Mouse Input
+        lookAction.Enable();
+        SetCursorLocked(true);
+    }
 
-        float inputX = Input.GetAxis("Mouse X") * mouseSensitivity;
-        float inputY = Input.GetAxis("Mouse Y") * mouseSensitivity;
+    private void OnDisable()
+    {
+        lookAction.Disable();
+        SetCursorLocked(false);
+    }
 
-        // Rotate the Camera around its local X axis
+    private void Update()
+    {
+        UpdateCursor();
+        if (Cursor.lockState == CursorLockMode.Locked) UpdateLook();
+        UpdateRecoil();
+        ApplyRotation();
+        UpdateEyeHeight();
+        UpdateFov();
+    }
 
-        cameraVerticalRotation -= inputY;
-        cameraVerticalRotation = Mathf.Clamp(cameraVerticalRotation, -90f, 90f);
-        transform.localEulerAngles = Vector3.right * cameraVerticalRotation;
+    public void AddRecoil(float up, float side)
+    {
+        recoilTarget += new Vector2(side, up);
+        recoilTimer = recoilRecoveryDelay;
+    }
 
-        // Rotate the Player Object and the Camera around its Y axis
+    public void SetAim(float progress, float fov)
+    {
+        aimProgress = progress;
+        aimFov = fov;
+    }
 
-        player.Rotate(Vector3.up * inputX);
+    private void UpdateLook()
+    {
+        Vector2 look = lookAction.ReadValue<Vector2>();
+
+        // Миша дає зсув за кадр, а стік - швидкість, тому лише стік множимо на час
+        bool isGamepad = lookAction.activeControl?.device is Gamepad;
+        look *= isGamepad
+            ? gamepadSensitivity * Time.deltaTime
+            : mouseSensitivity * DegreesPerPixel;
+
+        // У прицілі чутливість падає разом із FOV, щоб рух на екрані був такий самий
+        float zoom = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad)
+            / Mathf.Tan(normalFov * 0.5f * Mathf.Deg2Rad);
+        look *= Mathf.Lerp(1f, zoom, aimProgress);
+
+        // Коли гравець тягне мишу вниз, він гасить віддачу, а не опускає погляд
+        if (look.y < 0f && recoilTarget.y > 0f)
+        {
+            float used = Mathf.Min(-look.y, recoilTarget.y);
+            recoilTarget.y -= used;
+            recoil.y -= used;
+            look.y += used;
+        }
+
+        Yaw = Mathf.Repeat(Yaw + look.x, 360f);
+        pitch = Mathf.Clamp(pitch - look.y, -maxPitch, maxPitch);
+    }
+
+    private void UpdateRecoil()
+    {
+        float dt = Time.deltaTime;
+        recoilTimer -= dt;
+        if (recoilTimer <= 0f)
+            recoilTarget = Vector2.MoveTowards(recoilTarget, Vector2.zero, recoilRecoverySpeed * dt);
+        recoil = Vector2.Lerp(recoil, recoilTarget, 1f - Mathf.Exp(-recoilSharpness * dt));
+    }
+
+    private void ApplyRotation()
+    {
+        // Легкий нахил голови під час перелізання
+        float roll = vault.IsVaulting ? Mathf.Sin(vault.Progress * Mathf.PI) * vaultTilt : 0f;
+        float shownPitch = Mathf.Clamp(pitch - recoil.y, -maxPitch, maxPitch);
+        transform.localRotation = Quaternion.Euler(shownPitch, Yaw + recoil.x, roll);
+        model.localRotation = Quaternion.Euler(0f, Yaw, 0f);
+    }
+
+    private void UpdateEyeHeight()
+    {
+        Vector3 position = transform.localPosition;
+        float target = standEyeHeight - playerMove.CrouchOffset;
+        position.y = Mathf.SmoothDamp(position.y, target, ref eyeVelocity, crouchSmoothTime);
+        transform.localPosition = position;
+    }
+
+    private void UpdateFov()
+    {
+        float bonus = 0f;
+        if (playerMove.IsSliding) bonus = slideFovBonus;
+        else if (playerMove.IsSprinting) bonus = sprintFovBonus;
+
+        baseFov = Mathf.SmoothDamp(baseFov, normalFov + bonus, ref fovVelocity, fovSmoothTime);
+        cam.fieldOfView = Mathf.Lerp(baseFov, aimFov, aimProgress);
+    }
+
+    // Esc відпускає курсор, клік у вікно гри знову його захоплює
+    private void UpdateCursor()
+    {
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            SetCursorLocked(false);
+        else if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            SetCursorLocked(true);
+    }
+
+    private static void SetCursorLocked(bool locked)
+    {
+        Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !locked;
     }
 }

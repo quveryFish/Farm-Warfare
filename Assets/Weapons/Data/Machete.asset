@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b4239b7643772a43803e8b0edbf2a88, type: 3}
+  m_Name: Machete
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  displayName: "\u041C\u0430\u0447\u0435\u0442\u0435"
+  type: 4
+  mechanism: 5
+  model: {fileID: 6866289980998165066, guid: 7ef6fed91d0886d469ae8c6605970654, type: 3}
+  damage: 55
+  headMultiplier: 1.5
+  range: 2.4
+  falloffStart: 25
+  falloffEnd: 60
+  minDamageFactor: 0.5
+  automatic: 0
+  roundsPerMinute: 65
+  pellets: 1
+  hipSpread: 2.5
+  aimSpread: 0.2
+  moveSpread: 2
+  recoilUp: 0.5
+  recoilSide: 0.2
+  magazineSize: 30
+  reserveAmmo: 120
+  reloadTime: 2.2
+  reloadOneByOne: 0
+  equipTime: 0.35
+  aimTime: 0.2
+  aimFov: 65
+  scoped: 0
+  moveSpeedMultiplier: 1.08
+  hipPosition: {x: 0.2, y: -0.18, z: 0.36}
+  aimDistance: 0.25

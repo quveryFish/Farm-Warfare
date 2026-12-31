@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b4239b7643772a43803e8b0edbf2a88, type: 3}
+  m_Name: SniperRifle
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  displayName: "\u0421\u043D\u0430\u0439\u043F\u0435\u0440\u0441\u044C\u043A\u0430
+    \u0433\u0432\u0438\u043D\u0442\u0456\u0432\u043A\u0430"
+  type: 2
+  mechanism: 3
+  model: {fileID: 2472335964596026274, guid: 543f9c8a0fb790d41b3219bd99a3c9f3, type: 3}
+  damage: 70
+  headMultiplier: 1.5
+  range: 400
+  falloffStart: 100
+  falloffEnd: 250
+  minDamageFactor: 0.8
+  automatic: 0
+  roundsPerMinute: 45
+  pellets: 1
+  hipSpread: 6
+  aimSpread: 0
+  moveSpread: 3
+  recoilUp: 4
+  recoilSide: 0.6
+  magazineSize: 5
+  reserveAmmo: 25
+  reloadTime: 3
+  reloadOneByOne: 0
+  equipTime: 0.7
+  aimTime: 0.35
+  aimFov: 22
+  scoped: 1
+  moveSpeedMultiplier: 0.85
+  hipPosition: {x: 0.2, y: -0.22, z: 0.4}
+  aimDistance: 0.25

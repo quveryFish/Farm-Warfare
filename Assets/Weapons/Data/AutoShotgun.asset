@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b4239b7643772a43803e8b0edbf2a88, type: 3}
+  m_Name: AutoShotgun
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  displayName: "\u0421\u0430\u043C\u043E\u0437\u0430\u0440\u044F\u0434\u043D\u0438\u0439
+    \u0434\u0440\u043E\u0431\u043E\u0432\u0438\u043A"
+  type: 1
+  mechanism: 0
+  model: {fileID: 1622334996046640392, guid: b58d509ecd5612d4999228bd184d3f0d, type: 3}
+  damage: 6
+  headMultiplier: 1.5
+  range: 60
+  falloffStart: 6
+  falloffEnd: 18
+  minDamageFactor: 0.15
+  automatic: 0
+  roundsPerMinute: 200
+  pellets: 8
+  hipSpread: 4.2
+  aimSpread: 3
+  moveSpread: 1
+  recoilUp: 2.2
+  recoilSide: 0.9
+  magazineSize: 8
+  reserveAmmo: 40
+  reloadTime: 2.6
+  reloadOneByOne: 0
+  equipTime: 0.45
+  aimTime: 0.2
+  aimFov: 72
+  scoped: 0
+  moveSpeedMultiplier: 0.9
+  hipPosition: {x: 0.2, y: -0.22, z: 0.4}
+  aimDistance: 0.25
