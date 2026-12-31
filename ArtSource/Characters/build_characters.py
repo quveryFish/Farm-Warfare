@@ -41,7 +41,11 @@ bw.COLORS.update(COLORS)
 
 def finish(bm, mat, paint=None):
     """paint(x, y, z) у координатах Unity повертає матеріал для грані."""
+    bm.normal_update()
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    # Кожна частина замкнена, тому від'ємний об'єм означає, що її вивернуло навиворіт
+    if bm.calc_volume(signed=True) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
     names = [mat]
     for face in bm.faces:
         c = face.calc_center_median()
@@ -533,4 +537,5 @@ def main():
     print("DONE")
 
 
-main()
+if __name__ == "__main__":
+    main()
