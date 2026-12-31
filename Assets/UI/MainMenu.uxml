@@ -15,8 +15,18 @@
             <ui:VisualElement name="characterPage" class="page">
                 <ui:Label text="Choose a character" class="heading" />
                 <ui:VisualElement name="characters" class="row" />
+                <ui:VisualElement class="ability">
+                    <ui:VisualElement name="abilityIcon" class="ability-icon" />
+                    <ui:VisualElement class="ability-text">
+                        <ui:VisualElement class="ability-line">
+                            <ui:Label name="abilityTitle" class="ability-title" />
+                            <ui:Label name="characterHealth" class="ability-health" />
+                        </ui:VisualElement>
+                        <ui:Label name="abilityDescription" class="ability-description" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
             </ui:VisualElement>
-            <ui:ScrollView name="weaponPage" mode="Vertical" horizontal-scroller-visibility="Hidden" class="page hidden">
+            <ui:ScrollView name="weaponPage" mode="Vertical" horizontal-scroller-visibility="Hidden" class="page settings-scroll hidden">
                 <ui:Label text="Choose weapons" class="heading" />
                 <ui:VisualElement name="slots" class="row" />
                 <ui:VisualElement name="weapons" class="row" />

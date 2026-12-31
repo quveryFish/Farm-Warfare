@@ -14,6 +14,8 @@ public class Pl_disguiseHud : MonoBehaviour
     private void Awake()
     {
         disguise = GetComponent<Pl_disguise>();
+        // На телефоні клавіш немає, усе видно на самих кнопках
+        if (TouchInput.Enabled) enabled = false;
     }
 
     private void OnEnable()

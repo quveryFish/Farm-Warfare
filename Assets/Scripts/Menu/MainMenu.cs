@@ -24,6 +24,7 @@ public class MainMenu : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
+        TouchMenu.Prepare(GetComponent<UIDocument>());
         root = GetComponent<UIDocument>().rootVisualElement;
         characters = root.Q("characters");
         weaponPage = new WeaponPage(root.Q("weaponPage"), catalog,
@@ -37,6 +38,9 @@ public class MainMenu : MonoBehaviour
         }
         root.Q<Button>("playButton").clicked += Play;
         root.Q<Button>("quitButton").clicked += Quit;
+        // На iPhone і в браузері гра сама себе не закриває
+        bool canQuit = Application.platform != RuntimePlatform.IPhonePlayer && Application.platform != RuntimePlatform.WebGLPlayer;
+        root.Q("quitButton").EnableInClassList("hidden", !canQuit);
 
         // Тягнемо мишею по вільному місцю - крутиться те, що на сцені
         VisualElement area = root.Q("stageArea");
@@ -86,6 +90,12 @@ public class MainMenu : MonoBehaviour
             card.Add(new Label(character.displayName) { pickingMode = PickingMode.Ignore });
             characters.Add(card);
         }
+
+        Ability ability = current.ability;
+        root.Q("abilityIcon").style.backgroundImage = ability.icon;
+        root.Q<Label>("abilityTitle").text = ability.title;
+        root.Q<Label>("abilityDescription").text = ability.description;
+        root.Q<Label>("characterHealth").text = current.maxHealth + " HP";
 
         WeaponData weapon = PlayerChoice.Weapon(catalog, WeaponSlot.Main);
         stage.ShowCharacter(current, weapon, PlayerChoice.Mods(weapon));

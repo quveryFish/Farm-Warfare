@@ -16,12 +16,17 @@ public class SettingsPanel
         this.root = root;
         Slider("mouse", GameSettings.MouseSensitivity, "0.00", value => GameSettings.MouseSensitivity = value);
         Slider("gamepad", GameSettings.GamepadSensitivity, "0.00", value => GameSettings.GamepadSensitivity = value);
+        Slider("touch", GameSettings.TouchSensitivity, "0.00", value => GameSettings.TouchSensitivity = value);
         Slider("fov", GameSettings.FieldOfView, "0", value => GameSettings.FieldOfView = value);
         Slider("volume", GameSettings.Volume * 100f, "0", value => GameSettings.Volume = value / 100f);
         Toggle("vsync", GameSettings.VSync, value => GameSettings.VSync = value);
         Toggle("fullscreen", GameSettings.Fullscreen, value => GameSettings.Fullscreen = value);
         Toggle("sprintToggle", GameSettings.SprintToggle, value => GameSettings.SprintToggle = value);
         CreateKeys();
+        // Показуємо лише те, що на цьому пристрої щось змінює
+        foreach (VisualElement line in root.Query(className: "desktop-only").ToList())
+            line.EnableInClassList("hidden", TouchInput.Enabled);
+        root.Q("touch").parent.EnableInClassList("hidden", !TouchInput.Enabled);
 
         // Порядок такий самий, як значення GameSettings.Quality
         var quality = root.Q<DropdownField>("quality");

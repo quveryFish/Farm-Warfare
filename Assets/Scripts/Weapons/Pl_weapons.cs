@@ -158,6 +158,17 @@ public class Pl_weapons : MonoBehaviour
         LastAttackTime = float.NegativeInfinity;
     }
 
+    // Для здібностей, що теж нападають
+    public void MarkAttack()
+    {
+        LastAttackTime = Time.time;
+    }
+
+    public void ReportHit(float damage, bool killed)
+    {
+        HitLanded?.Invoke(damage, false, killed);
+    }
+
     private void OnEnable()
     {
         SetActionsEnabled(true);
@@ -184,7 +195,7 @@ public class Pl_weapons : MonoBehaviour
     private void Tick(float dt)
     {
         // Поки курсор вільний (меню, Esc), зброя не реагує
-        bool active = Cursor.lockState == CursorLockMode.Locked && !look.MenuOpen && !vault.IsVaulting;
+        bool active = look.HasControl && !vault.IsVaulting && !move.Stunned;
 
         cooldown = Mathf.Max(cooldown - dt, -dt);
         equipTimer -= dt;
@@ -386,7 +397,7 @@ public class Pl_weapons : MonoBehaviour
         bool head = target.TryGetComponent(out HeadHitbox _);
         if (head) damage *= Weapon.headMultiplier;
 
-        total += damage;
+        total += damage * (1f - health.Absorb);
         anyHead |= head;
         killed |= health.TakeDamage(damage, hit.point, direction);
         return true;

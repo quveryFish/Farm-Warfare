@@ -48,6 +48,8 @@ public class Pl_disguise : MonoBehaviour
 
     public bool IsAnimal => form == Form.Animal;
     public bool IsArmed => form == Form.Armed;
+    // На якій висоті морда тварини, звідти вилітають її здібності
+    public float MouthHeight => animal.cameraHeight * 0.75f;
     // Скільки ще чекати, перш ніж знову стати твариною
     public float HideCooldown => Mathf.Max(0f, hideDelay - (Time.time - weapons.LastAttackTime));
 
@@ -100,7 +102,7 @@ public class Pl_disguise : MonoBehaviour
     private void Update()
     {
         // Клік, який лише захопив курсор, не має видати гравця
-        bool active = Cursor.lockState == CursorLockMode.Locked && !look.MenuOpen;
+        bool active = look.HasControl && !move.Stunned;
         bool ready = active && wasActive;
         wasActive = active;
         MoveStanding();

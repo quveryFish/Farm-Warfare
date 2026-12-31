@@ -16,6 +16,7 @@ public class PauseMenu : MonoBehaviour
 
     private void OnEnable()
     {
+        TouchMenu.Prepare(GetComponent<UIDocument>());
         VisualElement root = GetComponent<UIDocument>().rootVisualElement;
         screen = root.Q("pause");
         settings = root.Q("settingsPage");
@@ -29,6 +30,11 @@ public class PauseMenu : MonoBehaviour
     {
         if (KeyBindings.Listening) return;
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) SetOpen(!look.MenuOpen);
+    }
+
+    public void Open()
+    {
+        SetOpen(true);
     }
 
     private void SetOpen(bool open)

@@ -27,6 +27,12 @@ public static class GameSettings
         set => Set("Gamepad", value);
     }
 
+    public static float TouchSensitivity
+    {
+        get => PlayerPrefs.GetFloat(Prefix + "Touch", 1f);
+        set => Set("Touch", value);
+    }
+
     public static float FieldOfView
     {
         get => PlayerPrefs.GetFloat(Prefix + "Fov", 90f);
@@ -72,12 +78,14 @@ public static class GameSettings
         // У редакторі ці зміни переписали б налаштування самого проєкту, тому діють лише в зібраній грі
         if (Application.isEditor) return;
         ApplyQuality(GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset, Quality == 0);
+        // Телефон і браузер самі синхронізують кадри та розмір гри
+        if (Application.isMobilePlatform || Application.platform == RuntimePlatform.WebGLPlayer) return;
         QualitySettings.vSyncCount = VSync ? 1 : 0;
         FullScreenMode mode = Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
         if (Screen.fullScreenMode != mode) Screen.fullScreenMode = mode;
     }
 
-    // Для ПК у проєкті є лише один рівень якості, тому низька якість - це той самий рівень із дешевшим рендером
+    // Для ПК і для телефона в проєкті є по одному рівню якості, тому низька якість - це той самий рівень із дешевшим рендером
     public static void ApplyQuality(UniversalRenderPipelineAsset pipeline, bool low)
     {
         if (pipeline == null) return;

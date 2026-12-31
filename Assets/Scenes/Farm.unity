@@ -4337,6 +4337,13 @@ GameObject:
   - component: {fileID: 242420627}
   - component: {fileID: 242420626}
   - component: {fileID: 242420625}
+  - component: {fileID: 242420632}
+  - component: {fileID: 242420631}
+  - component: {fileID: 242420630}
+  - component: {fileID: 242420629}
+  - component: {fileID: 242420628}
+  - component: {fileID: 242420634}
+  - component: {fileID: 242420633}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -4423,6 +4430,8 @@ MonoBehaviour:
   maxSlideSpeed: 18
   animalAcceleration: 10
   animalJumpHeight: 0.6
+  flyAcceleration: 22
+  flyClimbSpeed: 5
   maxSlopeAngle: 50
   groundMask:
     serializedVersion: 2
@@ -4606,6 +4615,204 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Health
   maxHealth: 100
+--- !u!114 &242420628
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 242420613}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1d8005712fe75f41812c2a3e4be4145, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Pl_statusHud
+  milk: {fileID: 2800000, guid: 7e180801787778843a3d805df019fa59, type: 3}
+  star: {fileID: 2800000, guid: 330d301f92f05604aa0974aab2b9cc04, type: 3}
+--- !u!114 &242420629
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 242420613}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48fed84a2b913d94aae78292be19616a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Pl_abilityHud
+  look: {fileID: 330585548}
+--- !u!114 &242420630
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 242420613}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f7dacddfd4b36c42a496300d6eb428f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Pl_ability
+  inputActions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  look: {fileID: 330585548}
+--- !u!82 &242420631
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 242420613}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 4
+  MaxDistance: 45
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &242420632
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 242420613}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6406c0158004bb4a9a17c2ca09bc314, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Pl_status
+--- !u!114 &242420633
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 242420613}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 787e2c6fc42c9a6419bb53086241307c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Pl_touchHud
+  disc: {fileID: 2800000, guid: e99661d47f3a9a14a98ccb12a83ae3fb, type: 3}
+  ring: {fileID: 2800000, guid: 9820d4fbf33171f42a22965b2e53db28, type: 3}
+  icons:
+  - button: 0
+    image: {fileID: 2800000, guid: eda5b60050235e6448df01343ad76af2, type: 3}
+  - button: 1
+    image: {fileID: 2800000, guid: b750747a14d613d4d84e7330d000d830, type: 3}
+  - button: 2
+    image: {fileID: 2800000, guid: 048c90d3815bc9e4db09b0d4b0c98cbe, type: 3}
+  - button: 3
+    image: {fileID: 2800000, guid: 24677ac4b4a21aa429ceb1a61e62bb8f, type: 3}
+  - button: 4
+    image: {fileID: 2800000, guid: 44f6af9e2e521484595ddd072eed1620, type: 3}
+  - button: 5
+    image: {fileID: 2800000, guid: 54aa444a4950be040aae5f8d5332fc41, type: 3}
+  - button: 6
+    image: {fileID: 2800000, guid: aa42f6e64d8f4364f896deb2bc024659, type: 3}
+  - button: 7
+    image: {fileID: 2800000, guid: 985854e0073c46d48a71700a7bb2bb19, type: 3}
+  - button: 13
+    image: {fileID: 2800000, guid: 956c05f8bd0bccd438c605988461586c, type: 3}
+--- !u!114 &242420634
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 242420613}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d94d2df0b084d1e4e8ca683089b32256, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Pl_touchControls
+  look: {fileID: 330585548}
+  pause: {fileID: 1422238843}
+  degreesPerScreen: 150
 --- !u!1001 &245753670
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7060,6 +7267,7 @@ MonoBehaviour:
   maxPitch: 89
   sprintFovBonus: 8
   slideFovBonus: 14
+  boostFovBonus: 14
   fovSmoothTime: 0.12
   crouchSmoothTime: 0.07
   vaultTilt: 5

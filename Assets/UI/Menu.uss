@@ -141,6 +141,48 @@
     -unity-font-style: bold;
 }
 
+/* Здібність вибраного персонажа */
+.ability {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 8px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background-color: var(--button);
+}
+
+.ability-icon {
+    width: 92px;
+    height: 92px;
+    margin-right: 18px;
+    flex-shrink: 0;
+}
+
+.ability-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.ability-line {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.ability-title, .ability-health {
+    font-size: 24px;
+    -unity-font-style: bold;
+}
+
+.ability-health {
+    color: rgb(140, 226, 122);
+}
+
+.ability-description {
+    font-size: 19px;
+    white-space: normal;
+    color: var(--text-dim);
+}
+
 /* Сторінка зброї */
 .slot {
     width: 200px;
@@ -363,4 +405,37 @@
 .pause-settings {
     height: 1000px;
     flex-grow: 0;
+}
+
+/* Телефон: екран умовно нижчий, тож картки менші, а те, за що тягнуть пальцем, більше */
+.touch .card {
+    width: 162px;
+    height: 176px;
+}
+
+.touch .card > Image {
+    width: 124px;
+    height: 124px;
+}
+
+.touch .card > Label {
+    font-size: 22px;
+}
+
+.touch .setting {
+    height: 66px;
+}
+
+.touch .setting .unity-base-slider__dragger {
+    width: 38px;
+    height: 38px;
+    margin-top: -19px;
+}
+
+.touch .title {
+    margin-bottom: 24px;
+}
+
+.touch .pause-settings {
+    height: 780px;
 }

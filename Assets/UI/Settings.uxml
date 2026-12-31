@@ -1,7 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:ScrollView mode="Vertical" horizontal-scroller-visibility="Hidden" class="page settings-scroll">
         <ui:Label text="Settings" class="heading" />
-        <ui:VisualElement class="setting">
+        <ui:VisualElement class="setting desktop-only">
             <ui:Label text="Mouse sensitivity" class="setting-name" />
             <ui:Slider name="mouse" low-value="0.1" high-value="4" />
             <ui:Label name="mouseValue" class="setting-value" />
@@ -10,6 +10,11 @@
             <ui:Label text="Gamepad sensitivity" class="setting-name" />
             <ui:Slider name="gamepad" low-value="0.1" high-value="4" />
             <ui:Label name="gamepadValue" class="setting-value" />
+        </ui:VisualElement>
+        <ui:VisualElement class="setting">
+            <ui:Label text="Touch sensitivity" class="setting-name" />
+            <ui:Slider name="touch" low-value="0.1" high-value="4" />
+            <ui:Label name="touchValue" class="setting-value" />
         </ui:VisualElement>
         <ui:VisualElement class="setting">
             <ui:Label text="Field of view" class="setting-name" />
@@ -25,22 +30,22 @@
             <ui:Label text="Graphics quality" class="setting-name" />
             <ui:DropdownField name="quality" />
         </ui:VisualElement>
-        <ui:VisualElement class="setting">
+        <ui:VisualElement class="setting desktop-only">
             <ui:Label text="Fullscreen" class="setting-name" />
             <ui:Toggle name="fullscreen" />
         </ui:VisualElement>
-        <ui:VisualElement class="setting">
+        <ui:VisualElement class="setting desktop-only">
             <ui:Label text="VSync" class="setting-name" />
             <ui:Toggle name="vsync" />
         </ui:VisualElement>
-        <ui:Label text="Controls" class="section" />
-        <ui:VisualElement class="setting">
+        <ui:Label text="Controls" class="section desktop-only" />
+        <ui:VisualElement class="setting desktop-only">
             <ui:Label text="Toggle sprint" class="setting-name" />
             <ui:Toggle name="sprintToggle" />
             <ui:Label text="off - hold the key to sprint" class="setting-note" />
         </ui:VisualElement>
-        <ui:VisualElement name="keys" />
-        <ui:Label name="keyHint" class="setting-note" />
-        <ui:Button name="resetKeys" text="Reset keys to default" class="choice reset-keys" />
+        <ui:VisualElement name="keys" class="desktop-only" />
+        <ui:Label name="keyHint" class="setting-note desktop-only" />
+        <ui:Button name="resetKeys" text="Reset keys to default" class="choice reset-keys desktop-only" />
     </ui:ScrollView>
 </ui:UXML>

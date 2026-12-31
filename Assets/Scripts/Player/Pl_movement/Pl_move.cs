@@ -48,6 +48,10 @@ public class Pl_move : MonoBehaviour
     [SerializeField] private float animalAcceleration = 10f;
     [SerializeField] private float animalJumpHeight = 0.6f;
 
+    [Header("Політ")]
+    [SerializeField] private float flyAcceleration = 22f;
+    [SerializeField] private float flyClimbSpeed = 5f;
+
     [Header("Поверхня")]
     [SerializeField] private float maxSlopeAngle = 50f;
     [SerializeField] private LayerMask groundMask = Physics.DefaultRaycastLayers;
@@ -66,6 +70,8 @@ public class Pl_move : MonoBehaviour
     private bool sprintToggled;
     private bool sprintByToggle;
     private bool crouchHeld;
+    private bool jumpHeld;
+    private float flySpeed;
     private float jumpBufferTimer;
     private float slideBufferTimer;
 
@@ -93,6 +99,10 @@ public class Pl_move : MonoBehaviour
     // Керує зброя: важка сповільнює, а прицілювання не дає бігти
     public bool SprintBlocked { get; set; }
     public float SpeedMultiplier { get; set; } = 1f;
+    // Пришвидшення від здібності, окремо від SpeedMultiplier зброї
+    public float Boost { get; set; } = 1f;
+    public bool Stunned { get; set; }
+    public bool IsFlying { get; private set; }
     public bool IsSprinting => sprintToggled && !SprintBlocked && !IsCrouching && !IsSliding && moveInput.y > 0.1f;
 
     // Вигляд тварини: капсула низька, ходимо повільно, без перелізання та ковзання. Керує Pl_disguise
@@ -143,6 +153,24 @@ public class Pl_move : MonoBehaviour
         crouchAction = inputActions.FindAction("Player/Crouch", true);
     }
 
+    public void StartFlight(float speed, float lift)
+    {
+        StopSlide();
+        IsFlying = true;
+        flySpeed = speed;
+        IsGrounded = false;
+        Rooted = false;
+        ignoreGroundTimer = JumpGroundIgnoreTime;
+        Vector3 velocity = rb.linearVelocity;
+        velocity.y = lift;
+        rb.linearVelocity = velocity;
+    }
+
+    public void StopFlight()
+    {
+        IsFlying = false;
+    }
+
     public void SetAnimalSpeed(float walk, float run)
     {
         animalWalkSpeed = walk;
@@ -151,8 +179,10 @@ public class Pl_move : MonoBehaviour
 
     private void ApplySettings()
     {
-        if (sprintByToggle != GameSettings.SprintToggle) sprintToggled = false;
-        sprintByToggle = GameSettings.SprintToggle;
+        // На екрані біг вмикає сам стік
+        bool toggle = GameSettings.SprintToggle && !TouchInput.Enabled;
+        if (sprintByToggle != toggle) sprintToggled = false;
+        sprintByToggle = toggle;
     }
 
     private void OnEnable()
@@ -178,15 +208,16 @@ public class Pl_move : MonoBehaviour
     {
         jumpBufferTimer -= Time.deltaTime;
         slideBufferTimer -= Time.deltaTime;
-        if (look.MenuOpen)
+        if (look.MenuOpen || Stunned)
         {
             moveInput = Vector2.zero;
-            crouchHeld = false;
+            crouchHeld = jumpHeld = false;
             return;
         }
 
         moveInput = Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f);
         crouchHeld = crouchAction.IsPressed();
+        jumpHeld = jumpAction.IsPressed();
 
         if (!sprintByToggle) sprintToggled = sprintAction.IsPressed();
         else if (sprintAction.WasPressedThisFrame()) sprintToggled = !sprintToggled;
@@ -213,6 +244,13 @@ public class Pl_move : MonoBehaviour
         if (rb.position.y < respawnBelowY)
         {
             Respawn(spawnPosition);
+            return;
+        }
+
+        if (IsFlying)
+        {
+            UpdateCrouch();
+            Fly(dt);
             return;
         }
 
@@ -253,6 +291,19 @@ public class Pl_move : MonoBehaviour
         rb.linearVelocity = velocity;
     }
 
+    // Летимо туди, куди дивимось. Пробіл підіймає, присідання опускає, без клавіш висимо на місці
+    private void Fly(float dt)
+    {
+        IsGrounded = false;
+        groundNormal = Vector3.up;
+        vault.PromptVisible = false;
+        Vector3 target = Quaternion.Euler(look.Pitch, look.Yaw, 0f) * new Vector3(moveInput.x, 0f, moveInput.y) * flySpeed;
+        if (jumpHeld) target.y += flyClimbSpeed;
+        if (crouchHeld) target.y -= flyClimbSpeed;
+        rb.linearVelocity = Vector3.MoveTowards(rb.linearVelocity, target, flyAcceleration * dt);
+        jumpBufferTimer = 0f;
+    }
+
     // Біля перешкоди пробіл перелазить через неї, а не стрибає
     private bool TryVault()
     {
@@ -279,13 +330,14 @@ public class Pl_move : MonoBehaviour
         if (AnimalForm) speed = AnimalSpeed;
         else if (IsCrouching) speed = crouchSpeed;
         else if (IsSprinting) speed = moveSpeed * sprintMultiplier;
-        speed *= SpeedMultiplier;
+        speed *= SpeedMultiplier * Boost;
 
         // Рухаємось уздовж поверхні, тому на схилі швидкість та сама
         Vector3 current = Vector3.ProjectOnPlane(velocity, groundNormal);
         Vector3 target = AlongGround(wishDirection) * (speed * wishDirection.magnitude);
         float rate = moveInput.sqrMagnitude > 0.01f ? groundAcceleration : groundDeceleration;
-        if (AnimalForm) rate = animalAcceleration;
+        // Пришвидшена тварина має встигнути розігнатися
+        if (AnimalForm) rate = animalAcceleration * Boost * Boost;
         return Vector3.MoveTowards(current, target, rate * dt);
     }
 
@@ -300,7 +352,7 @@ public class Pl_move : MonoBehaviour
         {
             float speed = IsSprinting ? moveSpeed * sprintMultiplier : moveSpeed;
             if (AnimalForm) speed = AnimalSpeed;
-            speed = Mathf.Max(speed * SpeedMultiplier, horizontal.magnitude - airDrag * dt);
+            speed = Mathf.Max(speed * SpeedMultiplier * Boost, horizontal.magnitude - airDrag * dt);
             horizontal = Vector3.MoveTowards(horizontal, wishDirection * speed, airAcceleration * dt);
         }
 
@@ -419,6 +471,7 @@ public class Pl_move : MonoBehaviour
         sprintToggled = false;
         IsGrounded = false;
         Rooted = false;
+        IsFlying = false;
         transform.position = rb.position = position;
         rb.linearVelocity = Vector3.zero;
     }

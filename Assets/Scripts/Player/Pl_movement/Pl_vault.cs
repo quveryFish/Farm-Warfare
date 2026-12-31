@@ -179,8 +179,10 @@ public class Pl_vault : MonoBehaviour
     {
         if (!showPrompt || !PromptVisible) return;
 
-        promptStyle ??= new GUIStyle(GUI.skin.box) { fontSize = 20, alignment = TextAnchor.MiddleCenter };
-        GUI.Box(new Rect(Screen.width / 2f - 110f, Screen.height * 0.65f, 220f, 36f),
-            "[Space] Climb over", promptStyle);
+        float scale = Hud.Scale;
+        promptStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter };
+        promptStyle.fontSize = Mathf.RoundToInt(24f * scale);
+        GUI.Box(new Rect(Screen.width / 2f - 130f * scale, Screen.height * 0.65f, 260f * scale, 42f * scale),
+            TouchInput.Enabled ? "Jump to climb over" : "[Space] Climb over", promptStyle);
     }
 }

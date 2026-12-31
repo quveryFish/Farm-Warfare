@@ -56,7 +56,7 @@ public class Pl_weaponHud : MonoBehaviour
         if (Event.current.type != EventType.Repaint || weapons.Holstered) return;
         CreateStyles();
 
-        float scale = Screen.height / 1080f;
+        float scale = Hud.Scale;
         Vector2 center = new Vector2(Screen.width, Screen.height) / 2f;
         WeaponData data = weapons.Weapon;
 
@@ -115,8 +115,9 @@ public class Pl_weaponHud : MonoBehaviour
     private void DrawAmmo(float scale, WeaponData data)
     {
         float width = 500f * scale;
-        float x = Screen.width - width - 40f * scale;
-        float y = Screen.height - 130f * scale;
+        float x = Hud.Area.xMax - width - 40f * scale;
+        // На телефоні внизу праворуч кнопки
+        float y = TouchInput.Enabled ? Hud.Area.y + 24f * scale : Hud.Area.yMax - 130f * scale;
         ammoStyle.fontSize = Mathf.RoundToInt(48f * scale);
         textStyle.fontSize = Mathf.RoundToInt(24f * scale);
 

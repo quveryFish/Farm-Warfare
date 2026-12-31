@@ -21,6 +21,8 @@ public class Pl_cameraMove : MonoBehaviour
     [Header("FOV")]
     [SerializeField] private float sprintFovBonus = 8f;
     [SerializeField] private float slideFovBonus = 14f;
+    [Tooltip("Під час пришвидшення здібністю")]
+    [SerializeField] private float boostFovBonus = 14f;
     [SerializeField] private float fovSmoothTime = 0.12f;
 
     [Header("Висота очей")]
@@ -71,6 +73,8 @@ public class Pl_cameraMove : MonoBehaviour
     public Rigidbody Follow { get; set; }
     // Відкрите меню: курсор вільний, а кліки не захоплюють його назад
     public bool MenuOpen { get; private set; }
+    // Чи керує гравець персонажем. На телефоні курсора немає, там вистачає закритого меню
+    public bool HasControl => !MenuOpen && (TouchInput.Enabled || Cursor.lockState == CursorLockMode.Locked);
 
     private void Awake()
     {
@@ -107,7 +111,7 @@ public class Pl_cameraMove : MonoBehaviour
     private void Update()
     {
         UpdateCursor();
-        if (Cursor.lockState == CursorLockMode.Locked) UpdateLook();
+        if (HasControl) UpdateLook();
         UpdateRecoil();
         ApplyRotation();
         UpdatePosition();
@@ -149,7 +153,17 @@ public class Pl_cameraMove : MonoBehaviour
         look *= isGamepad
             ? gamepadSensitivity * userGamepad * Time.deltaTime
             : mouseSensitivity * userMouse * DegreesPerPixel;
+        Turn(look);
+    }
 
+    // degrees: x - праворуч, y - вниз
+    public void TurnByTouch(Vector2 degrees)
+    {
+        Turn(new Vector2(degrees.x, -degrees.y) * GameSettings.TouchSensitivity);
+    }
+
+    private void Turn(Vector2 look)
+    {
         // У прицілі чутливість падає разом із FOV, щоб рух на екрані був такий самий
         float zoom = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad)
             / Mathf.Tan(normalFov * 0.5f * Mathf.Deg2Rad);
@@ -227,6 +241,7 @@ public class Pl_cameraMove : MonoBehaviour
         float bonus = 0f;
         if (playerMove.IsSliding) bonus = slideFovBonus;
         else if (playerMove.IsSprinting) bonus = sprintFovBonus;
+        if (playerMove.Boost > 1f) bonus += boostFovBonus;
 
         baseFov = Mathf.SmoothDamp(baseFov, normalFov + bonus, ref fovVelocity, fovSmoothTime);
         cam.fieldOfView = Mathf.Lerp(baseFov, aimFov, aimProgress);
@@ -235,7 +250,7 @@ public class Pl_cameraMove : MonoBehaviour
     // Клік у вікно гри захоплює курсор. Esc відкриває PauseMenu, а воно курсор відпускає
     private void UpdateCursor()
     {
-        if (MenuOpen) return;
+        if (MenuOpen || TouchInput.Enabled) return;
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             SetCursorLocked(true);
     }

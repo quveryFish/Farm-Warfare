@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{{ PRODUCT_NAME }}}</title>
+<!-- viewport-fit=cover дає сторінці весь екран разом із вирізом, а відступи робить CSS нижче -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- Із цим гра, додана на початковий екран iPhone, відкривається без панелей Safari -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Farm Warfare">
+<style>
+    html, body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: #18110d;
+        color: #f7eee0;
+        font: 600 18px system-ui, sans-serif;
+    }
+    #game {
+        position: fixed;
+        top: env(safe-area-inset-top);
+        right: env(safe-area-inset-right);
+        bottom: env(safe-area-inset-bottom);
+        left: env(safe-area-inset-left);
+    }
+    /* Без цього довгий дотик виділяє сторінку, а подвійний збільшує її */
+    #game, canvas {
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+    canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        outline: none;
+    }
+    .cover {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        padding: 24px;
+        text-align: center;
+        background: #18110d;
+    }
+    #bar {
+        width: min(320px, 70vw);
+        height: 10px;
+        border-radius: 5px;
+        overflow: hidden;
+        background: rgba(255, 240, 220, 0.15);
+    }
+    #fill {
+        width: 0;
+        height: 100%;
+        background: #db8026;
+    }
+    #rotate {
+        display: none;
+    }
+    @media (orientation: portrait) and (pointer: coarse) {
+        #rotate {
+            display: flex;
+        }
+    }
+</style>
+</head>
+<body>
+<div id="game"><canvas id="canvas" tabindex="-1"></canvas></div>
+<div id="loading" class="cover">
+    <div id="message">Loading...</div>
+    <div id="bar"><div id="fill"></div></div>
+</div>
+<div id="rotate" class="cover">Turn your phone sideways to play</div>
+<script>
+    const canvas = document.getElementById("canvas");
+    const message = document.getElementById("message");
+
+    function fail(text) {
+        document.getElementById("loading").style.display = "flex";
+        document.getElementById("bar").style.display = "none";
+        message.textContent = text;
+    }
+
+    // Safari інколи прокручує чи збільшує сторінку, хоч touch-action це й забороняє
+    document.addEventListener("touchmove", event => event.preventDefault(), { passive: false });
+    document.addEventListener("gesturestart", event => event.preventDefault());
+    canvas.addEventListener("contextmenu", event => event.preventDefault());
+
+    const script = document.createElement("script");
+    script.src = "Build/{{{ LOADER_FILENAME }}}";
+    script.onerror = () => fail("Could not load the game. Check the connection and reload the page.");
+    script.onload = () => createUnityInstance(canvas, {
+        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+        codeUrl: "Build/{{{ CODE_FILENAME }}}",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        // Повна роздільність iPhone (x3) коштує вдвічі більше роботи, а на око майже така сама
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        showBanner: (text, type) => {
+            if (type === "error") fail(text);
+            else console.warn(text);
+        }
+    }, progress => {
+        document.getElementById("fill").style.width = 100 * progress + "%";
+    }).then(() => {
+        document.getElementById("loading").style.display = "none";
+    }).catch(error => fail(String(error)));
+    document.body.appendChild(script);
+</script>
+</body>
+</html>

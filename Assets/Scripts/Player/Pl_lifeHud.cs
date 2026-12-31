@@ -54,7 +54,7 @@ public class Pl_lifeHud : MonoBehaviour
     {
         if (Event.current.type != EventType.Repaint) return;
         style ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
-        float scale = Screen.height / 1080f;
+        float scale = Hud.Scale;
 
         // Що менше здоров'я, то помітніші краї
         float low = Mathf.InverseLerp(0.35f, 0f, health.Current / health.Max) * 0.6f;
@@ -77,7 +77,9 @@ public class Pl_lifeHud : MonoBehaviour
     private void DrawBar(float scale)
     {
         float part = health.Current / health.Max;
-        var bar = new Rect(40f * scale, Screen.height - 36f * scale, 320f * scale, 16f * scale);
+        // На телефоні кут зайнятий стіком, тому смужка посередині
+        float left = TouchInput.Enabled ? Hud.Area.center.x - 160f * scale : Hud.Area.x + 40f * scale;
+        var bar = new Rect(left, Hud.Area.yMax - 36f * scale, 320f * scale, 16f * scale);
         Draw(bar, Texture2D.whiteTexture, new Color(0f, 0f, 0f, 0.55f));
         bar.width *= part;
         Draw(bar, Texture2D.whiteTexture, Color.Lerp(new Color(0.9f, 0.2f, 0.15f), new Color(0.4f, 0.85f, 0.35f), part));
@@ -85,7 +87,7 @@ public class Pl_lifeHud : MonoBehaviour
         style.fontSize = Mathf.RoundToInt(24f * scale);
         style.alignment = TextAnchor.MiddleLeft;
         style.normal.textColor = Color.white;
-        GUI.Label(new Rect(372f * scale, Screen.height - 48f * scale, 120f * scale, 40f * scale),
+        GUI.Label(new Rect(left + 332f * scale, Hud.Area.yMax - 48f * scale, 120f * scale, 40f * scale),
             Mathf.CeilToInt(health.Current).ToString(), style);
     }
 
@@ -122,7 +124,7 @@ public class Pl_lifeHud : MonoBehaviour
     }
 
     // Прозора посередині, біла по краях
-    private static Texture2D CreateEdges(int size)
+    public static Texture2D CreateEdges(int size)
     {
         var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
         var pixels = new Color32[size * size];
