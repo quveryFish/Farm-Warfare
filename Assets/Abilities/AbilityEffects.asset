@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27b92fa1cbf76c848bdd34e53c9483e1, type: 3}
+  m_Name: AbilityEffects
+  m_EditorClassIdentifier: Assembly-CSharp::AbilityEffects
+  drop: {fileID: 2100000, guid: 958a8cf94e2a7c740b68b991341e3fc4, type: 2}
+  glow: {fileID: 2100000, guid: e01c242b654c64f4592d952e1ee87c65, type: 2}
+  splat: {fileID: 2100000, guid: 34ea54269945cbf4e95f6ed41fe03911, type: 2}
+  ring: {fileID: 2100000, guid: 332d2f987a6b6fe459db4d910b7685ac, type: 2}
+  star: {fileID: 2100000, guid: dde68da0d8f12314b939f4c5e09d05cf, type: 2}

@@ -1,0 +1,22 @@
+using UnityEngine;
+
+// Здібність персонажа. Сам ассет нічого не пам'ятає: таймери й заряди має Pl_ability,
+// тож та сама здібність може бути одразу в кількох гравців.
+public abstract class Ability : ScriptableObject
+{
+    public string title = "Ability";
+    [TextArea] public string description;
+    public Texture2D icon;
+    public AudioClip sound;
+    public AbilityEffects effects;
+    [Tooltip("Скільки секунд діє. 0 - спрацьовує одразу")]
+    public float duration;
+    [Tooltip("Скільки секунд відновлюється один заряд. Починається, коли дія закінчилась")]
+    public float cooldown = 12f;
+    public int charges = 1;
+
+    public abstract void Begin(Pl_ability user);
+    public virtual void Tick(Pl_ability user) { }
+    // Викликається завжди, навіть якщо гравця вбито посеред дії
+    public virtual void End(Pl_ability user) { }
+}

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec5ef9827d3f81c428002a3cab36f985, type: 3}
+  m_Name: Shield
+  m_EditorClassIdentifier: Assembly-CSharp::ShieldAbility
+  title: Shield
+  description: Absorbs 60% of damage for 10 seconds.
+  icon: {fileID: 2800000, guid: 83b12b0fe02ab8b41967dc514ae47595, type: 3}
+  sound: {fileID: 8300000, guid: 6ad191edc98a9b043a896275b52ea0f1, type: 3}
+  effects: {fileID: 11400000, guid: 79f8867e0046aa64ca50311f23310630, type: 2}
+  duration: 10
+  cooldown: 20
+  charges: 1
+  absorb: 0.6
+  size: 2.5
+  bubble: {fileID: 2100000, guid: 4e9612c75a93f6d4db0b754e3760c9e1, type: 2}

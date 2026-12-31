@@ -17,3 +17,5 @@ MonoBehaviour:
   model: {fileID: 1786419125374578749, guid: 78a30abb2886e794e86434e7cad5b947, type: 3}
   animal: {fileID: 164150716884641211, guid: aa0bf0f5c4fcf6247976389e804869fd, type: 3}
   hands: {fileID: 8079233103655901765, guid: f015bff1047b2ae4ab5620325e8ccf32, type: 3}
+  maxHealth: 150
+  ability: {fileID: 11400000, guid: eb7a6552f513b374598dfaafe220b3eb, type: 2}

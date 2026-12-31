@@ -12,4 +12,7 @@ public class CharacterData : ScriptableObject
     public AnimalModel animal;
     [Tooltip("Права рука від першої особи. Ліва - її дзеркальна копія")]
     public GameObject hands;
+    [Tooltip("Що більша тварина, то більше здоров'я")]
+    public float maxHealth = 100f;
+    public Ability ability;
 }

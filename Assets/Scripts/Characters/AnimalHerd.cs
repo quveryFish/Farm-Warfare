@@ -17,7 +17,8 @@ public class AnimalHerd : MonoBehaviour
         {
             if (!FindPlace(out Vector3 place)) continue;
             AnimalModel animal = Instantiate(character.animal, place, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), transform);
-            animal.gameObject.AddComponent<AnimalNpc>().Begin(this);
+            // Здоров'я таке саме, як у гравця, інакше його видали б числа шкоди
+            animal.gameObject.AddComponent<AnimalNpc>().Begin(this, character.maxHealth);
         }
     }
 

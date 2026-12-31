@@ -9,6 +9,8 @@ public class Health : MonoBehaviour
     public float Max => maxHealth;
     public float Current { get; private set; }
     public bool IsDead => Current <= 0f;
+    // Яку частину шкоди поглинає щит, від 0 до 1
+    public float Absorb { get; set; }
 
     // Куди й з якого боку влучили востаннє
     public Vector3 HitPoint { get; private set; }
@@ -22,9 +24,17 @@ public class Health : MonoBehaviour
         Current = maxHealth;
     }
 
+    // Більші тварини витриваліші, тож число дає CharacterData
+    public void SetMax(float value)
+    {
+        maxHealth = value;
+        Current = value;
+    }
+
     // Повертає true, якщо саме цей удар вбив
     public bool TakeDamage(float amount, Vector3 point, Vector3 direction)
     {
+        amount *= 1f - Absorb;
         if (IsDead || amount <= 0f) return false;
 
         HitPoint = point;

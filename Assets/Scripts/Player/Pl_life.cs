@@ -3,6 +3,7 @@ using UnityEngine;
 // Смерть і переродження гравця. Скільки здоров'я, знає Health, а тут - що стається, коли воно закінчилось:
 // тіло відкидає пострілом, камера стежить за ним, і за кілька секунд гравець знову тварина десь на карті.
 [RequireComponent(typeof(Health), typeof(Pl_disguise), typeof(Pl_move))]
+[RequireComponent(typeof(Pl_status), typeof(Pl_ability))]
 public class Pl_life : MonoBehaviour
 {
     [SerializeField] private Pl_cameraMove look;
@@ -27,6 +28,8 @@ public class Pl_life : MonoBehaviour
     private Pl_move move;
     private Pl_vault vault;
     private Pl_weapons weapons;
+    private Pl_status status;
+    private Pl_ability ability;
     private Rigidbody rb;
     private Collider capsule;
     private float timer;
@@ -34,6 +37,8 @@ public class Pl_life : MonoBehaviour
 
     public bool IsDead => health.IsDead;
     public bool IsArmed => !IsDead && disguise.IsArmed;
+    // Чи може його помітити ворог
+    public bool IsNoticeable => IsArmed && !status.Invisible;
     public float RespawnIn => Mathf.Max(timer, 0f);
 
     private void Awake()
@@ -43,6 +48,9 @@ public class Pl_life : MonoBehaviour
         move = GetComponent<Pl_move>();
         vault = GetComponent<Pl_vault>();
         weapons = GetComponent<Pl_weapons>();
+        status = GetComponent<Pl_status>();
+        ability = GetComponent<Pl_ability>();
+        health.SetMax(weapons.Character.maxHealth);
         rb = GetComponent<Rigidbody>();
         capsule = GetComponent<Collider>();
         // Крізь тіла вбитих можна пройти
@@ -71,6 +79,9 @@ public class Pl_life : MonoBehaviour
     private void Die()
     {
         timer = respawnTime;
+        // Спершу зняти ефекти, щоб тіло не лишилося прозорим
+        ability.Cancel();
+        status.Clear();
         // Замаскований уже дивиться від третьої особи
         cameraFrom = disguise.IsAnimal ? 1f : 0f;
 
@@ -97,6 +108,7 @@ public class Pl_life : MonoBehaviour
         SetControl(true);
 
         weapons.Refill();
+        ability.Refill();
         health.Restore();
         disguise.Revive();
     }

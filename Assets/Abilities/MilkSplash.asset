@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6c94d65346d5964f8ddb23708ed19f6, type: 3}
+  m_Name: MilkSplash
+  m_EditorClassIdentifier: Assembly-CSharp::MilkAbility
+  title: Milk Splash
+  description: Splashes milk forward. Players it hits get half of the screen covered
+    for 5 seconds.
+  icon: {fileID: 2800000, guid: d5a9779fbc4596e42831e618017c628b, type: 3}
+  sound: {fileID: 8300000, guid: 9d1f334bdcf3f6f4eace865055a2af01, type: 3}
+  effects: {fileID: 11400000, guid: 79f8867e0046aa64ca50311f23310630, type: 2}
+  duration: 0
+  cooldown: 13
+  charges: 1
+  range: 10
+  angle: 28
+  blindTime: 5

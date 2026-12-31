@@ -1,0 +1,55 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Шукає всіх живих довкола точки: для вибуху, гавкоту, молока й тарану. Стіни захищають.
+public static class Blast
+{
+    public readonly struct Target
+    {
+        public readonly Health Health;
+        public readonly Vector3 Point;
+        public readonly float Distance;
+
+        public Target(Health health, Vector3 point, float distance)
+        {
+            Health = health;
+            Point = point;
+            Distance = distance;
+        }
+    }
+
+    private static readonly Collider[] Found = new Collider[256];
+    private static readonly RaycastHit[] Hits = new RaycastHit[32];
+
+    public static List<Target> Find(Vector3 center, float radius, Health except)
+    {
+        var targets = new List<Target>();
+        int count = Physics.OverlapSphereNonAlloc(center, radius, Found, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            Health health = Found[i].GetComponentInParent<Health>();
+            if (health == null || health == except || health.IsDead) continue;
+
+            // У тварини кілька колайдерів, рахуємо найближчий, до якого немає перешкод
+            Bounds bounds = Found[i].bounds;
+            float distance = Vector3.Distance(center, bounds.ClosestPoint(center));
+            int known = targets.FindIndex(target => target.Health == health);
+            if (known >= 0 && targets[known].Distance <= distance) continue;
+            if (Blocked(center, bounds.center)) continue;
+
+            var found = new Target(health, bounds.center, distance);
+            if (known >= 0) targets[known] = found;
+            else targets.Add(found);
+        }
+        return targets;
+    }
+
+    private static bool Blocked(Vector3 from, Vector3 to)
+    {
+        Vector3 path = to - from;
+        int count = Physics.RaycastNonAlloc(from, path.normalized, Hits, path.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+            if (Hits[i].collider.GetComponentInParent<Health>() == null) return true;
+        return false;
+    }
+}

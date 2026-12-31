@@ -4,7 +4,7 @@ using UnityEngine;
 // Справжня тварина, серед яких ховаються гравці: гуляє, їсть, лежить, тікає від пострілів.
 // Створює їх AnimalHerd. Ходять лише по землі, пандуси й сходи оминають.
 [RequireComponent(typeof(AnimalModel), typeof(Rigidbody), typeof(Health))]
-public class AnimalNpc : MonoBehaviour
+public class AnimalNpc : MonoBehaviour, IAffected
 {
     private enum State { Idle, Walk, Eat, Lie }
 
@@ -26,10 +26,14 @@ public class AnimalNpc : MonoBehaviour
     private float speed;
     private float targetSpeed;
     private Vector3 destination;
+    private float stunTimer;
+    private float blindTimer;
+    private Vector3 push;
 
-    public void Begin(AnimalHerd owner)
+    public void Begin(AnimalHerd owner, float maxHealth)
     {
         herd = owner;
+        health.SetMax(maxHealth);
         SetState(State.Idle, Random.Range(0f, 3f));
         voiceTimer = Random.Range(3f, 25f);
     }
@@ -73,6 +77,17 @@ public class AnimalNpc : MonoBehaviour
             if (respawnTimer <= 0f) Respawn();
             return;
         }
+
+        Slip(dt);
+        if (stunTimer > 0f)
+        {
+            stunTimer -= dt;
+            model.Speed = speed = 0f;
+            return;
+        }
+        // З молоком в очах бігає куди попало
+        blindTimer -= dt;
+        if (blindTimer > 0f && state != State.Walk) TryWalk(model.runSpeed, Random.Range(0.6f, 1.4f), Random.insideUnitSphere);
 
         voiceTimer -= dt;
         if (voiceTimer <= 0f)
@@ -163,9 +178,41 @@ public class AnimalNpc : MonoBehaviour
         return false;
     }
 
-    private void Flee(Vector3 from)
+    public void Stun(float seconds)
     {
         if (health.IsDead) return;
+        stunTimer = Mathf.Max(stunTimer, seconds);
+        SetState(State.Idle, 0.2f);
+    }
+
+    public void Blind(float seconds)
+    {
+        if (!health.IsDead) blindTimer = Mathf.Max(blindTimer, seconds);
+    }
+
+    public void Push(Vector3 velocity)
+    {
+        push = new Vector3(velocity.x, 0f, velocity.z);
+    }
+
+    // Відлітає від поштовху, поки не загальмує або не вріжеться
+    private void Slip(float dt)
+    {
+        if (push.sqrMagnitude < 0.1f) return;
+        Vector3 next = rb.position + push * dt;
+        if (!herd.Contains(next) || Blocked(push.normalized, push.magnitude * dt))
+        {
+            push = Vector3.zero;
+            return;
+        }
+        next.y = herd.GroundHeight(next);
+        rb.MovePosition(next);
+        push = Vector3.MoveTowards(push, Vector3.zero, 16f * dt);
+    }
+
+    private void Flee(Vector3 from)
+    {
+        if (health.IsDead || stunTimer > 0f) return;
         TryWalk(model.runSpeed, Random.Range(2f, 4f), rb.position - from);
     }
 
@@ -187,6 +234,8 @@ public class AnimalNpc : MonoBehaviour
     private void OnDied()
     {
         SetState(State.Idle, 0f);
+        stunTimer = blindTimer = 0f;
+        push = Vector3.zero;
         speed = 0f;
         model.Speed = 0f;
         model.Dead = true;

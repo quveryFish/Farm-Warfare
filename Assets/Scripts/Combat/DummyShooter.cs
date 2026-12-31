@@ -3,7 +3,7 @@ using UnityEngine;
 // Мішень, яка відстрілюється, щоб було на чому перевірити шкоду, смерть і переродження.
 // Стріляє лише в озброєного гравця поблизу, а замаскованого не чіпає.
 [RequireComponent(typeof(Health), typeof(WeaponEffects), typeof(AudioSource))]
-public class DummyShooter : MonoBehaviour
+public class DummyShooter : MonoBehaviour, IAffected
 {
     [SerializeField] private float radius = 13f;
     [SerializeField] private float damage = 14f;
@@ -19,6 +19,7 @@ public class DummyShooter : MonoBehaviour
     private AudioSource sound;
     private Pl_life target;
     private float timer;
+    private float helplessTimer;
 
     private void Awake()
     {
@@ -35,8 +36,9 @@ public class DummyShooter : MonoBehaviour
 
     private void Update()
     {
+        helplessTimer -= Time.deltaTime;
         Vector3 eye = transform.position + Vector3.up * muzzleHeight;
-        if (health.IsDead || target == null || !target.IsArmed || !Sees(eye, target.transform.position))
+        if (health.IsDead || helplessTimer > 0f || target == null || !target.IsNoticeable || !Sees(eye, target.transform.position))
         {
             timer = noticeTime;
             return;
@@ -51,6 +53,11 @@ public class DummyShooter : MonoBehaviour
         timer = interval;
         Shoot(eye, aim.normalized);
     }
+
+    // Оглушена чи засліплена мішень просто не стріляє
+    public void Stun(float seconds) => helplessTimer = Mathf.Max(helplessTimer, seconds);
+    public void Blind(float seconds) => helplessTimer = Mathf.Max(helplessTimer, seconds);
+    public void Push(Vector3 velocity) { }
 
     private bool Sees(Vector3 eye, Vector3 point)
     {
