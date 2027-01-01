@@ -31,10 +31,20 @@ public class RemoteBody : MonoBehaviour, IAffected
     private bool abilityActive;
     private bool wasStunned;
     private float starsUntil;
-    private bool hidden;
+    private float capsuleRadius;
+    private float size = 1f;
 
     public Health Health { get; private set; }
     public Rigidbody Body { get; private set; }
+    public CharacterData Character => character;
+    public bool IsArmed => state.Rise >= 1f;
+    public WeaponData HeldWeapon => weapons[state.Slot];
+    public AttachmentData[] HeldMods => mods[state.Slot];
+    public bool Hidden { get; private set; }
+    // Що показує здібність, поки діє. Прибирається разом із нею
+    public GameObject Made { get; set; }
+    // Миша зменшується
+    public float Size { get; set; } = 1f;
 
     public void Begin(NetPlayer owner, GameCatalog catalog, Loadout loadout)
     {
@@ -50,6 +60,7 @@ public class RemoteBody : MonoBehaviour, IAffected
         Health = GetComponent<Health>();
         Body = GetComponent<Rigidbody>();
         capsule = GetComponent<CapsuleCollider>();
+        capsuleRadius = capsule.radius;
         effects = GetComponent<WeaponEffects>();
         Health.SetMax(character.maxHealth);
         Health.Forward = (damage, point, direction) => player.SendHit(damage, point, direction, state.Life);
@@ -92,11 +103,13 @@ public class RemoteBody : MonoBehaviour, IAffected
             heldSlot = state.Slot;
             standing.Hold(weapons[heldSlot], mods[heldSlot]);
         }
-        Pl_disguise.PoseTransition(animal, standing, state.Rise);
+        size = Mathf.MoveTowards(size, Size, Time.deltaTime * 3f);
+        animal.transform.localScale = Vector3.one * size;
+        Pl_disguise.PoseTransition(animal, standing, state.Rise, size);
         capsule.enabled = standing.gameObject.activeSelf;
         MoveAnimal();
         MoveStanding();
-        if (hidden) SetRendering(false);
+        if (Hidden) SetRendering(false);
 
         bool stunned = state.Has(PlayerFlags.Stunned);
         // Хто оглушив сам, той уже бачить зірочки
@@ -136,7 +149,8 @@ public class RemoteBody : MonoBehaviour, IAffected
         standing.VaultHand = state.VaultHand;
 
         // Тулуб до шиї, а вище вже влучання в голову
-        float neck = Mathf.Clamp(standing.Head.position.y - transform.position.y - FeetHeight, 0.7f, 1.8f);
+        float neck = Mathf.Clamp(standing.Head.position.y - transform.position.y - FeetHeight, 0.7f * size, 1.8f);
+        capsule.radius = capsuleRadius * size;
         capsule.height = neck;
         capsule.center = Vector3.up * (FeetHeight + neck / 2f);
     }
@@ -146,6 +160,7 @@ public class RemoteBody : MonoBehaviour, IAffected
         if (abilityActive == active) return;
         abilityActive = active;
         character.ability.ShowActive(this, active);
+        if (!active && Made != null) Destroy(Made);
     }
 
     public void UseAbility(Ray aim)
@@ -155,10 +170,15 @@ public class RemoteBody : MonoBehaviour, IAffected
         ability.ShowUse(this, aim);
     }
 
-    // Невидимість кота
+    private void OnDestroy()
+    {
+        if (Made != null) Destroy(Made);
+    }
+
+    // Невидимість кота або їжак, замість якого котиться клубок
     public void SetHidden(bool value)
     {
-        hidden = value;
+        Hidden = value;
         SetRendering(!value);
     }
 
@@ -222,4 +242,5 @@ public class RemoteBody : MonoBehaviour, IAffected
 
     public void Blind(float seconds) => player.SendBlind(seconds);
     public void Push(Vector3 velocity) => player.SendPush(velocity);
+    public void Disarm(float seconds) => player.SendDisarm(seconds);
 }

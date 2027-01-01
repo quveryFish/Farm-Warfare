@@ -88,9 +88,13 @@ public class Pl_move : MonoBehaviour
     private float animalWalkSpeed;
     private float animalRunSpeed;
 
+    private Vector3 dash;
+
     private float standHeight;
+    private float standRadius;
     private Vector3 standCenter;
     private Vector3 spawnPosition;
+    private float size = 1f;
 
     public bool IsGrounded { get; private set; }
     public Vector3 GroundNormal => groundNormal;
@@ -103,6 +107,19 @@ public class Pl_move : MonoBehaviour
     public float Boost { get; set; } = 1f;
     public bool Stunned { get; set; }
     public bool IsFlying { get; private set; }
+    public bool IsDashing => dash != Vector3.zero;
+
+    // У скільки разів гравець менший за звичайного
+    public float Size
+    {
+        get => size;
+        set
+        {
+            size = value;
+            // Над головою може не бути місця, тож виростає пригнувшись, а далі UpdateCrouch сам підніме
+            SetCrouch(true);
+        }
+    }
     public bool IsSprinting => sprintToggled && !SprintBlocked && !IsCrouching && !IsSliding && moveInput.y > 0.1f;
 
     // Вигляд тварини: капсула низька, ходимо повільно, без перелізання та ковзання. Керує Pl_disguise
@@ -144,6 +161,7 @@ public class Pl_move : MonoBehaviour
         };
 
         standHeight = capsule.height;
+        standRadius = capsule.radius;
         standCenter = capsule.center;
         spawnPosition = rb.position;
 
@@ -169,6 +187,43 @@ public class Pl_move : MonoBehaviour
     public void StopFlight()
     {
         IsFlying = false;
+    }
+
+    // Ривок, яким не можна керувати
+    public void StartDash(Vector3 velocity)
+    {
+        StopSlide();
+        Rooted = false;
+        dash = velocity;
+    }
+
+    public void StopDash()
+    {
+        if (!IsDashing) return;
+        dash = Vector3.zero;
+        Vector3 velocity = rb.linearVelocity;
+        Vector3 flat = Vector3.ClampMagnitude(new Vector3(velocity.x, 0f, velocity.z), moveSpeed);
+        rb.linearVelocity = new Vector3(flat.x, Mathf.Min(velocity.y, 0f), flat.z);
+    }
+
+    public void Push(Vector3 velocity)
+    {
+        // Інакше земля одразу притягне назад
+        if (velocity.y > 0f)
+        {
+            IsGrounded = false;
+            coyoteTimer = 0f;
+            ignoreGroundTimer = JumpGroundIgnoreTime;
+        }
+        rb.linearVelocity += velocity;
+    }
+
+    public void Teleport(Vector3 feet)
+    {
+        StopSlide();
+        IsGrounded = false;
+        transform.position = rb.position = feet + Vector3.down * FeetHeight;
+        rb.linearVelocity = Vector3.zero;
     }
 
     public void SetAnimalSpeed(float walk, float run)
@@ -254,6 +309,13 @@ public class Pl_move : MonoBehaviour
             return;
         }
 
+        if (IsDashing)
+        {
+            UpdateCrouch();
+            Dash(dt);
+            return;
+        }
+
         bool wasGrounded = IsGrounded;
         IsGrounded = ignoreGroundTimer <= 0f && CheckGround();
         if (IsGrounded) coyoteTimer = coyoteTime;
@@ -304,6 +366,15 @@ public class Pl_move : MonoBehaviour
         jumpBufferTimer = 0f;
     }
 
+    private void Dash(float dt)
+    {
+        IsGrounded = CheckGround();
+        vault.PromptVisible = false;
+        float fall = Mathf.Min(rb.linearVelocity.y, 0f) - fallGravity * dt;
+        rb.linearVelocity = IsGrounded ? AlongGround(dash) * dash.magnitude : dash + Vector3.up * fall;
+        jumpBufferTimer = 0f;
+    }
+
     // Біля перешкоди пробіл перелазить через неї, а не стрибає
     private bool TryVault()
     {
@@ -311,7 +382,7 @@ public class Pl_move : MonoBehaviour
         bool allowed = !AnimalForm && IsGrounded && !IsSliding && moveInput.y > -0.1f;
         Vector3 end = default;
         float crest = 0f;
-        bool found = allowed && vault.FindVault(lookDirection, crouchHeight, out end, out crest);
+        bool found = allowed && vault.FindVault(lookDirection, crouchHeight * Size, out end, out crest);
         vault.PromptVisible = found;
         if (!found || jumpBufferTimer <= 0f) return false;
 
@@ -411,8 +482,9 @@ public class Pl_move : MonoBehaviour
     private void SetCrouch(bool crouch)
     {
         IsCrouching = crouch;
-        float height = crouch ? crouchHeight : standHeight;
+        float height = (crouch ? crouchHeight : standHeight) * Size;
         capsule.height = height;
+        capsule.radius = standRadius * Size;
         // Зсуваємо центр вниз, щоб ноги лишалися на землі
         capsule.center = standCenter + Vector3.down * ((standHeight - height) / 2f);
     }
@@ -453,7 +525,7 @@ public class Pl_move : MonoBehaviour
         if (!IsCrouching) return true;
 
         float radius = capsule.radius * 0.9f;
-        float distance = standHeight - capsule.height / 2f - radius;
+        float distance = standHeight * Size - capsule.height / 2f - radius;
         return !Physics.SphereCast(rb.position + capsule.center, radius, Vector3.up, out _,
             distance, groundMask, QueryTriggerInteraction.Ignore);
     }
@@ -472,6 +544,7 @@ public class Pl_move : MonoBehaviour
         IsGrounded = false;
         Rooted = false;
         IsFlying = false;
+        dash = Vector3.zero;
         transform.position = rb.position = position;
         rb.linearVelocity = Vector3.zero;
     }

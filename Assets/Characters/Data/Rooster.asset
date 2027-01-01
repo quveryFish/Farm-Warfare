@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88a6944c49869b04cb67c8a57af3fce9, type: 3}
+  m_Name: Rooster
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  displayName: Rooster
+  icon: {fileID: 2800000, guid: d485d813df9e9fe4fabb53b576fb1eac, type: 3}
+  model: {fileID: 8832088782422490138, guid: 669c5e5d4d3360f46883d016f909cb02, type: 3}
+  animal: {fileID: 1171381890986883492, guid: 0878ddaee141d9248ac7ae0236b1e86a, type: 3}
+  hands: {fileID: 9095612995066728536, guid: 7cbb006ea5e93304885a4537882d9974, type: 3}
+  maxHealth: 85
+  ability: {fileID: 11400000, guid: 93a145c8717152b4c80dfe18efd72170, type: 2}

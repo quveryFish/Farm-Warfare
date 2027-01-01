@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88a6944c49869b04cb67c8a57af3fce9, type: 3}
+  m_Name: Turkey
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  displayName: Turkey
+  icon: {fileID: 2800000, guid: 882cc9fca720d334086a2278ec6cc0cf, type: 3}
+  model: {fileID: 3992259598356249543, guid: 4fede8841b9237845ab4bacb26e21294, type: 3}
+  animal: {fileID: 7124389004917663350, guid: be9faec62a4b5d247b36bb8b629b695c, type: 3}
+  hands: {fileID: 3970802762636592268, guid: 0ef2d783c59b5d24dac1cbf0b201d44d, type: 3}
+  maxHealth: 115
+  ability: {fileID: 11400000, guid: 31cdb4b223c46c94e8fde6aeff9b12ed, type: 2}

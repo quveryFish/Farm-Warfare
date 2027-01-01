@@ -53,6 +53,7 @@ public class Pl_weapons : MonoBehaviour
     private float equipTimer;
     private float reloadTimer;
     private float attackBuffer;
+    private bool locked;
 
     public WeaponData Weapon => slots[current].Data;
     public CharacterData Character => PlayerChoice.Character(catalog);
@@ -63,6 +64,33 @@ public class Pl_weapons : MonoBehaviour
     // Зброю сховано: гравець удає тварину (Pl_disguise)
     public bool Holstered { get; private set; }
     public int CurrentSlot => current;
+
+    // Підсилення від здібностей: темп стрільби з перезарядкою та шкода
+    public float Haste { get; set; } = 1f;
+    public float DamageBoost { get; set; } = 1f;
+    // Скільки ще не можна взяти нічого, крім ножа
+    public float DisarmLeft { get; private set; }
+
+    // Руки зайняті: зброю не видно, і користуватися нею не можна
+    public bool Locked
+    {
+        get => locked;
+        set
+        {
+            if (locked == value) return;
+            locked = value;
+            if (Holstered) return;
+            if (!locked)
+            {
+                Equip(Allowed(current));
+                return;
+            }
+            IsReloading = false;
+            AimProgress = 0f;
+            view.Hide();
+            ReleaseMovement();
+        }
+    }
     public float LastAttackTime { get; private set; } = float.NegativeInfinity;
     public bool IsReloading { get; private set; }
     // Чи почалась остання перезарядка з порожнього магазину
@@ -161,6 +189,14 @@ public class Pl_weapons : MonoBehaviour
         LastAttackTime = float.NegativeInfinity;
     }
 
+    public int Allowed(int slot) => DisarmLeft > 0f ? (int)WeaponSlot.Melee : slot;
+
+    public void Disarm(float seconds)
+    {
+        DisarmLeft = seconds;
+        if (!Holstered && !Locked && current != Allowed(current)) Equip(Allowed(current));
+    }
+
     // Для здібностей, що теж нападають
     public void MarkAttack()
     {
@@ -192,7 +228,8 @@ public class Pl_weapons : MonoBehaviour
 
     private void Update()
     {
-        if (!Holstered) Tick(Time.deltaTime);
+        DisarmLeft = Mathf.Max(DisarmLeft - Time.deltaTime, 0f);
+        if (!Holstered && !Locked) Tick(Time.deltaTime);
     }
 
     private void Tick(float dt)
@@ -200,17 +237,18 @@ public class Pl_weapons : MonoBehaviour
         // Поки курсор вільний (меню, Esc), зброя не реагує
         bool active = look.HasControl && !vault.IsVaulting && !move.Stunned;
 
-        cooldown = Mathf.Max(cooldown - dt, -dt);
+        float work = dt * Haste;
+        cooldown = Mathf.Max(cooldown - work, -work);
         equipTimer -= dt;
         attackBuffer -= dt;
 
-        if (active) ReadSwitching();
+        if (active && DisarmLeft <= 0f) ReadSwitching();
         if (vault.IsVaulting) IsReloading = false;
 
         bool attackHeld = active && attackAction.IsPressed();
         if (active && attackAction.WasPressedThisFrame()) attackBuffer = AttackBufferTime;
 
-        UpdateReload(active, dt);
+        UpdateReload(active, work);
         UpdateAim(active, dt);
 
         move.SprintBlocked = !Weapon.IsMelee && (AimProgress > 0.1f || (attackHeld && !sprintWhileShooting));
@@ -408,6 +446,7 @@ public class Pl_weapons : MonoBehaviour
 
         bool head = target.TryGetComponent(out HeadHitbox _);
         if (head) damage *= Weapon.headMultiplier;
+        damage *= DamageBoost;
 
         total += damage * (1f - health.Absorb);
         anyHead |= head;

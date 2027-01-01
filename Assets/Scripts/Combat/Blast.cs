@@ -18,7 +18,7 @@ public static class Blast
         }
     }
 
-    private static readonly Collider[] Found = new Collider[256];
+    private static readonly Collider[] Found = new Collider[1024];
     private static readonly RaycastHit[] Hits = new RaycastHit[32];
 
     public static List<Target> Find(Vector3 center, float radius, Health except)
@@ -42,6 +42,22 @@ public static class Blast
             else targets.Add(found);
         }
         return targets;
+    }
+
+    // Той, хто найближче до прицілу. Невидимих не помічає
+    public static bool FindAimed(Ray aim, float range, float angle, Health except, out Target best)
+    {
+        best = default;
+        float smallest = angle;
+        foreach (Target target in Find(aim.origin, range, except))
+        {
+            if (target.Health.TryGetComponent(out RemoteBody body) && body.Hidden) continue;
+            float off = Vector3.Angle(aim.direction, target.Point - aim.origin);
+            if (off >= smallest) continue;
+            smallest = off;
+            best = target;
+        }
+        return best.Health != null;
     }
 
     private static bool Blocked(Vector3 from, Vector3 to)

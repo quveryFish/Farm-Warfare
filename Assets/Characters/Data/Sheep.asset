@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88a6944c49869b04cb67c8a57af3fce9, type: 3}
+  m_Name: Sheep
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  displayName: Sheep
+  icon: {fileID: 2800000, guid: 9b2be8f431299dc41bd6eac262a3acc9, type: 3}
+  model: {fileID: 7903152224439313825, guid: 424202fc2ec6fa24583497c622baaef7, type: 3}
+  animal: {fileID: 3185424664249029322, guid: 2242891033042734e82f727eb8ad838f, type: 3}
+  hands: {fileID: 4193480252735983338, guid: 4805ee248456abc4fad0e022204b9d97, type: 3}
+  maxHealth: 125
+  ability: {fileID: 11400000, guid: 767a0bea365737f4d96687a99997b026, type: 2}

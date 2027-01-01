@@ -208,7 +208,7 @@ public class Pl_cameraMove : MonoBehaviour
 
         if (thirdPerson > 0f)
         {
-            Vector3 pivot = Vector3.up * (playerMove.FeetHeight + orbitHeight);
+            Vector3 pivot = Vector3.up * (playerMove.FeetHeight + orbitHeight * playerMove.Size);
             if (Follow != null)
             {
                 Vector3 middle = Follow.transform.TransformPoint(Follow.centerOfMass);

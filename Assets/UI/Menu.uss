@@ -123,8 +123,9 @@
 }
 
 .card {
-    width: 202px;
-    height: 226px;
+    width: 127px;
+    height: 146px;
+    padding: 4px;
     margin-right: 10px;
     margin-bottom: 10px;
     align-items: center;
@@ -132,12 +133,12 @@
 }
 
 .card > Image {
-    width: 164px;
-    height: 164px;
+    width: 104px;
+    height: 104px;
 }
 
 .card > Label {
-    font-size: 24px;
+    font-size: 18px;
     -unity-font-style: bold;
 }
 
@@ -463,17 +464,17 @@
 
 /* Телефон: екран умовно нижчий, тож картки менші, а те, за що тягнуть пальцем, більше */
 .touch .card {
-    width: 162px;
-    height: 176px;
+    width: 127px;
+    height: 118px;
 }
 
 .touch .card > Image {
-    width: 124px;
-    height: 124px;
+    width: 80px;
+    height: 80px;
 }
 
 .touch .card > Label {
-    font-size: 22px;
+    font-size: 18px;
 }
 
 .touch .setting {

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88a6944c49869b04cb67c8a57af3fce9, type: 3}
+  m_Name: Bee
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  displayName: Bee
+  icon: {fileID: 2800000, guid: 75066437db2efca48b57357e1b2b8bed, type: 3}
+  model: {fileID: 2252511580055655591, guid: cbaf3bd1e8eeb0849a524dfc1d06e1d6, type: 3}
+  animal: {fileID: 3619443499950919568, guid: d04d322e6d7800d4b8de4e10dc7fa6d0, type: 3}
+  hands: {fileID: 9144996159841791378, guid: 42adfae25851a954895ab3af835aa973, type: 3}
+  maxHealth: 65
+  ability: {fileID: 11400000, guid: 8099385174eec8c48961ccbf298ed77d, type: 2}

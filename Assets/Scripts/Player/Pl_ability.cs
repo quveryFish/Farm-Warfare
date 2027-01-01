@@ -13,14 +13,13 @@ public class Pl_ability : MonoBehaviour
     [SerializeField] private InputActionAsset inputActions;
     [SerializeField] private Pl_cameraMove look;
 
-    private Pl_disguise disguise;
-    private Pl_weapons weapons;
     private Pl_vault vault;
     private Collider capsule;
     private AudioSource voice;
     private InputAction useAction;
     private readonly HashSet<Health> touched = new HashSet<Health>();
     private readonly List<Collider> passed = new List<Collider>();
+    private const float DeniedTime = 1.2f;
     private float recharge;
 
     public Ability Data { get; private set; }
@@ -28,6 +27,12 @@ public class Pl_ability : MonoBehaviour
     public Pl_status Status { get; private set; }
     public Health Health { get; private set; }
     public Rigidbody Body { get; private set; }
+    public Pl_weapons Weapons { get; private set; }
+    public Pl_disguise Disguise { get; private set; }
+    // Що здібність створила у світі, поки діє. Прибирається разом із нею
+    public GameObject Made { get; set; }
+    // Скільки ще показувати, чому здібність не спрацювала
+    public float DeniedLeft { get; private set; }
 
     public int Charges { get; private set; }
     public float ActiveLeft { get; private set; }
@@ -40,8 +45,8 @@ public class Pl_ability : MonoBehaviour
 
     private void Awake()
     {
-        disguise = GetComponent<Pl_disguise>();
-        weapons = GetComponent<Pl_weapons>();
+        Disguise = GetComponent<Pl_disguise>();
+        Weapons = GetComponent<Pl_weapons>();
         vault = GetComponent<Pl_vault>();
         capsule = GetComponent<Collider>();
         voice = GetComponent<AudioSource>();
@@ -49,7 +54,8 @@ public class Pl_ability : MonoBehaviour
         Status = GetComponent<Pl_status>();
         Health = GetComponent<Health>();
         Body = GetComponent<Rigidbody>();
-        Data = weapons.Character.ability;
+        Data = Weapons.Character.ability;
+        Health.Reflected += amount => ReportHit(amount, false);
         useAction = inputActions.FindAction("Player/Ability", true);
         Refill();
     }
@@ -62,11 +68,13 @@ public class Pl_ability : MonoBehaviour
     private void OnDisable()
     {
         useAction.Disable();
-        Cancel();
+        // Коли сцена закривається, знімати ефекти вже ні з чого
+        if (gameObject.scene.isLoaded) Cancel();
     }
 
     private void Update()
     {
+        DeniedLeft -= Time.deltaTime;
         if (IsActive)
         {
             Data.Tick(this);
@@ -84,12 +92,17 @@ public class Pl_ability : MonoBehaviour
         }
 
         bool ready = look.HasControl && !Health.IsDead && !Status.IsStunned
-            && !vault.IsVaulting && (disguise.IsAnimal || disguise.IsArmed);
+            && !vault.IsVaulting && (Disguise.IsAnimal || Disguise.IsArmed);
         if (ready && Charges > 0 && !IsActive && useAction.WasPressedThisFrame()) Use();
     }
 
     private void Use()
     {
+        if (!Data.CanUse(this))
+        {
+            DeniedLeft = DeniedTime;
+            return;
+        }
         if (Charges == Data.charges) recharge = Data.cooldown;
         Charges--;
         ActiveLeft = Data.duration;
@@ -116,6 +129,7 @@ public class Pl_ability : MonoBehaviour
     {
         ActiveLeft = 0f;
         Data.End(this);
+        if (Made != null) Destroy(Made);
         foreach (Collider part in passed)
             if (part != null) Physics.IgnoreCollision(capsule, part, false);
         passed.Clear();
@@ -137,12 +151,12 @@ public class Pl_ability : MonoBehaviour
     // Після нападу якийсь час не можна знову сховатися, як і після пострілу
     public void MarkAttack()
     {
-        weapons.MarkAttack();
+        Weapons.MarkAttack();
     }
 
     public void ReportHit(float damage, bool killed)
     {
-        weapons.ReportHit(damage, killed);
+        Weapons.ReportHit(damage, killed);
     }
 
     // Звідки й куди летить те, що кидає гравець. У тварини камера позаду,
@@ -151,9 +165,9 @@ public class Pl_ability : MonoBehaviour
     {
         Transform eye = look.transform;
         Vector3 forward = eye.forward;
-        Vector3 origin = disguise.IsArmed
+        Vector3 origin = Disguise.IsArmed
             ? eye.position - eye.up * 0.18f
-            : transform.position + Vector3.up * (Move.FeetHeight + disguise.MouthHeight);
+            : transform.position + Vector3.up * (Move.FeetHeight + Disguise.MouthHeight);
         Vector3 ahead = eye.position + forward * Mathf.Max(Vector3.Dot(origin - eye.position, forward), 0f);
 
         float nearest = 60f;

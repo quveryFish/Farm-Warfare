@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88a6944c49869b04cb67c8a57af3fce9, type: 3}
+  m_Name: Hedgehog
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  displayName: Hedgehog
+  icon: {fileID: 2800000, guid: c59adf81f0c265c448e3bd6e6674c422, type: 3}
+  model: {fileID: 993620555106460737, guid: c500e5200cb1b8544be31d05f6384229, type: 3}
+  animal: {fileID: 1481351652679198580, guid: 526e90b94cba02d4fa4ad024b3edd9f3, type: 3}
+  hands: {fileID: 6390207389435293856, guid: 8433d3b7c6c4cb145a7ba4a8aaa3fb5a, type: 3}
+  maxHealth: 80
+  ability: {fileID: 11400000, guid: 9224c93c8b757184c8d135146f473d5f, type: 2}

@@ -267,6 +267,9 @@ public class AnimalNpc : MonoBehaviour, IAffected
         else push = new Vector3(velocity.x, 0f, velocity.z);
     }
 
+    // Зброї в тварини немає
+    public void Disarm(float seconds) { }
+
     // Відлітає від поштовху, поки не загальмує або не вріжеться
     private void Slip(float dt)
     {

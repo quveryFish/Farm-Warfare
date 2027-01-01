@@ -34,7 +34,10 @@ public class Pl_statusHud : MonoBehaviour
 
         if (status.Invisible) DrawEdges(new Color(0.75f, 0.88f, 1f, 0.55f));
         if (ability.Health.Absorb > 0f) DrawEdges(new Color(0.3f, 0.65f, 1f, 0.45f));
+        if (ability.IsActive && ability.Data.screenTint.a > 0f) DrawEdges(ability.Data.screenTint);
         if (status.BlindLeft > 0f) DrawMilk();
+        if (status.DisarmLeft > 0f && !ability.Health.IsDead) DrawDisarmed();
+        if (ability.DeniedLeft > 0f) DrawDenied();
         if (status.IsStunned) DrawStun();
     }
 
@@ -63,10 +66,28 @@ public class Pl_statusHud : MonoBehaviour
             Draw(new Rect(place.x - size / 2f, place.y - size / 2f, size, size), star, new Color(1f, 0.85f, 0.2f, strength));
         }
 
+        Label(center.y, "Stunned", 44f * scale, new Color(1f, 1f, 1f, strength));
+    }
+
+    private void DrawDisarmed()
+    {
+        Label(Screen.height * 0.62f, "Disarmed: knife only for " + Mathf.CeilToInt(status.DisarmLeft), 30f * Hud.Scale, new Color(1f, 0.75f, 0.45f));
+    }
+
+    private void Label(float y, string text, float size, Color color)
+    {
         style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-        style.fontSize = Mathf.RoundToInt(44f * scale);
-        style.normal.textColor = new Color(1f, 1f, 1f, strength);
-        GUI.Label(new Rect(0f, center.y - 40f * scale, Screen.width, 80f * scale), "Stunned", style);
+        style.fontSize = Mathf.RoundToInt(size);
+        var area = new Rect(0f, y - size, Screen.width, size * 2f);
+        style.normal.textColor = new Color(0f, 0f, 0f, color.a * 0.7f);
+        GUI.Label(new Rect(area.x + 2f, area.y + 2f, area.width, area.height), text, style);
+        style.normal.textColor = color;
+        GUI.Label(area, text, style);
+    }
+
+    private void DrawDenied()
+    {
+        Label(Screen.height * 0.72f, ability.Data.denied, 26f * Hud.Scale, new Color(1f, 1f, 1f, Mathf.Clamp01(ability.DeniedLeft * 2f)));
     }
 
     private void DrawEdges(Color color)

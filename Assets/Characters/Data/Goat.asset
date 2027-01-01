@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88a6944c49869b04cb67c8a57af3fce9, type: 3}
+  m_Name: Goat
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  displayName: Goat
+  icon: {fileID: 2800000, guid: 1fdea26809a844f47929c9397316acba, type: 3}
+  model: {fileID: 7123333108765007445, guid: d4ef1a29e6141b5489e243ea3e74efc6, type: 3}
+  animal: {fileID: 5839119666245507356, guid: 2c9422b13d4e2734ab8ba0694040e415, type: 3}
+  hands: {fileID: 5315256094371717497, guid: df15e8e12198ff84c8ca85e98236995b, type: 3}
+  maxHealth: 120
+  ability: {fileID: 11400000, guid: a2ca7a54816790c4f8650d8a2fcb495c, type: 2}

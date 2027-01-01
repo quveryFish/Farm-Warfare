@@ -14,6 +14,13 @@ public abstract class Ability : ScriptableObject
     [Tooltip("Скільки секунд відновлюється один заряд. Починається, коли дія закінчилась")]
     public float cooldown = 12f;
     public int charges = 1;
+    [Tooltip("Колір країв екрана, поки діє. Прозорий - без них")]
+    public Color screenTint = Color.clear;
+    [Tooltip("Що написати, коли CanUse не дозволила")]
+    public string denied = "";
+
+    // Чи є сенс використовувати зараз. Якщо ні, заряд не витрачається
+    public virtual bool CanUse(Pl_ability user) => true;
 
     public abstract void Begin(Pl_ability user);
     public virtual void Tick(Pl_ability user) { }

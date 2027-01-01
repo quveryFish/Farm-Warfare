@@ -45,6 +45,8 @@ public class Pl_disguise : MonoBehaviour
     private Quaternion heading;
     private Vector3 slope = Vector3.up;
     private bool wasActive;
+    // Наскільки зменшилась модель. Плавно наздоганяє Pl_move.Size
+    private float size = 1f;
 
     public bool IsAnimal => form == Form.Animal;
     public bool IsArmed => form == Form.Armed;
@@ -123,7 +125,7 @@ public class Pl_disguise : MonoBehaviour
                 break;
             case Form.Armed:
                 if (weapons.CurrentSlot != heldSlot) Hold(weapons.CurrentSlot);
-                if (ready && hideAction.WasPressedThisFrame() && CanHide()) StartHiding();
+                if (ready && !weapons.Locked && hideAction.WasPressedThisFrame() && CanHide()) StartHiding();
                 break;
             case Form.Hiding:
                 progress += Time.deltaTime / hideTime;
@@ -131,17 +133,36 @@ public class Pl_disguise : MonoBehaviour
                 if (progress >= 1f) BecomeAnimal();
                 break;
         }
+        ApplySize();
+    }
+
+    private void ApplySize()
+    {
+        size = Mathf.MoveTowards(size, move.Size, Time.deltaTime * 3f);
+        animal.transform.localScale = Vector3.one * size;
+        // Під час перетворення розмір дає PoseTransition
+        if (form == Form.Animal || form == Form.Armed) standing.transform.localScale = Vector3.one * size;
+    }
+
+    // Їжак у клубку: моделі ховаємо, а дивимось на клубок збоку
+    public void SetCurled(bool curled)
+    {
+        foreach (Renderer part in animal.GetComponentsInChildren<Renderer>(true)) part.forceRenderingOff = curled;
+        foreach (Renderer part in standing.GetComponentsInChildren<Renderer>(true)) part.forceRenderingOff = curled;
+        if (curled) look.SetThirdPerson(1f, 0.75f, 3f);
+        else if (IsArmed) look.SetThirdPerson(0f, animal.cameraHeight, animal.cameraDistance);
+        else look.SetThirdPerson(1f, animal.cameraHeight, animal.cameraDistance);
     }
 
     private void UpdateAnimal(bool ready)
     {
-        for (int i = 0; ready && i < slotActions.Length; i++)
+        for (int i = 0; ready && !weapons.Locked && i < slotActions.Length; i++)
         {
             if (!slotActions[i].WasPressedThisFrame()) continue;
             StartRising(i);
             return;
         }
-        if (ready && attackAction.WasPressedThisFrame())
+        if (ready && !weapons.Locked && attackAction.WasPressedThisFrame())
         {
             StartRising(weapons.CurrentSlot);
             return;
@@ -175,7 +196,7 @@ public class Pl_disguise : MonoBehaviour
         standing.GroundNormal = toLook * move.GroundNormal;
         standing.Airborne = !move.IsGrounded && !vault.IsVaulting;
         standing.Sliding = move.IsSliding;
-        standing.Crouching = form == Form.Armed && !vault.IsVaulting && move.CrouchOffset > 0f;
+        standing.Crouching = form == Form.Armed && !vault.IsVaulting && move.IsCrouching;
         standing.Sprinting = form == Form.Armed && move.IsSprinting;
         standing.Aim = weapons.AimProgress;
         standing.Pitch = form == Form.Armed ? look.Pitch : 0f;
@@ -210,7 +231,7 @@ public class Pl_disguise : MonoBehaviour
     {
         form = Form.Rising;
         progress = 0f;
-        nextSlot = slot;
+        nextSlot = slot = weapons.Allowed(slot);
         lying = false;
         animal.Lying = animal.Eating = animal.Airborne = false;
         animal.Speed = 0f;
@@ -255,7 +276,7 @@ public class Pl_disguise : MonoBehaviour
     {
         form = Form.Armed;
         ShowTransition(1f);
-        weapons.Draw(nextSlot);
+        weapons.Draw(weapons.Allowed(nextSlot));
     }
 
     // 0 - тварина, 1 - озброєний. Посередині тварина на задніх лапах змінюється на модель зі зброєю,
@@ -263,7 +284,7 @@ public class Pl_disguise : MonoBehaviour
     private void ShowTransition(float t)
     {
         t = Mathf.Clamp01(t);
-        PoseTransition(animal, standing, t);
+        PoseTransition(animal, standing, t, size);
         float zoom = Mathf.SmoothStep(0f, 1f, (t - 0.55f) / 0.45f);
         // Поблизу очей модель лише заважала б
         standingFilter.enabled = zoom >= 0.6f;
@@ -271,12 +292,12 @@ public class Pl_disguise : MonoBehaviour
     }
 
     // Самі моделі без камери: так само перетворюються й інші гравці в мережевій грі
-    public static void PoseTransition(AnimalModel animal, CharacterModel standing, float t)
+    public static void PoseTransition(AnimalModel animal, CharacterModel standing, float t, float size)
     {
         const float swap = 0.45f;
         animal.gameObject.SetActive(t < swap);
         animal.Rear = Mathf.SmoothStep(0f, 1f, t / swap);
         standing.gameObject.SetActive(t >= swap);
-        standing.transform.localScale = Vector3.one * Mathf.Lerp(0.65f, 1f, Mathf.SmoothStep(0f, 1f, (t - swap) / (0.75f - swap)));
+        standing.transform.localScale = Vector3.one * (size * Mathf.Lerp(0.65f, 1f, Mathf.SmoothStep(0f, 1f, (t - swap) / (0.75f - swap))));
     }
 }

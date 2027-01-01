@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88a6944c49869b04cb67c8a57af3fce9, type: 3}
+  m_Name: Rabbit
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  displayName: Rabbit
+  icon: {fileID: 2800000, guid: c55c577ad2c1b0a448d0f052e11a3053, type: 3}
+  model: {fileID: 6482316185773227786, guid: 01678b1c31c87d84ca09df18505eb6c7, type: 3}
+  animal: {fileID: 8751056704373697928, guid: 60a68574f11f219438023fbd645b8d29, type: 3}
+  hands: {fileID: 2131381918272147162, guid: bb50766a839e64447b2aa22fd7620ed0, type: 3}
+  maxHealth: 75
+  ability: {fileID: 11400000, guid: 9e72d137f3d1c494ca46e96a9438522d, type: 2}

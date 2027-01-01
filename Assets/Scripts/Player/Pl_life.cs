@@ -40,6 +40,8 @@ public class Pl_life : MonoBehaviour
     public bool IsArmed => !IsDead && disguise.IsArmed;
     // Чи може його помітити ворог
     public bool IsNoticeable => IsArmed && !status.Invisible;
+    // Середина тіла, яким воно є зараз: пригнувшись чи зменшившись, нижче
+    public Vector3 Middle => capsule.bounds.center;
     public float RespawnIn => Mathf.Max(timer, 0f);
 
     private void Awake()

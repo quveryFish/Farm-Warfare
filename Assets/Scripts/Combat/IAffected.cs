@@ -7,4 +7,6 @@ public interface IAffected
     // Молоко в очах
     void Blind(float seconds);
     void Push(Vector3 velocity);
+    // Вирвали зброю: лишається тільки ніж
+    void Disarm(float seconds);
 }

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da5204aea207e494198e7bc658f78b11, type: 3}
+  m_Name: Gobble
+  m_EditorClassIdentifier: Assembly-CSharp::RevealAbility
+  title: Gobble
+  description: Shows enemies within 35 m through walls for 4 seconds, even disguised
+    ones.
+  icon: {fileID: 2800000, guid: fb59764899ef5de41baab2d1e145d9a8, type: 3}
+  sound: {fileID: 8300000, guid: caff6565253751f41ac4c6234a786ba3, type: 3}
+  effects: {fileID: 11400000, guid: 79f8867e0046aa64ca50311f23310630, type: 2}
+  duration: 4
+  cooldown: 18
+  charges: 1
+  screenTint: {r: 1, g: 0.45, b: 0.2, a: 0.3}
+  denied: 
+  radius: 35
+  silhouette: {fileID: 2100000, guid: 3614f93a195ba2949ad8db8ffcf845dc, type: 2}

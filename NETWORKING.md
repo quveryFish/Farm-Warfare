@@ -32,5 +32,8 @@ FarmWarfare.exe -profile second
 ## Known gaps
 
 - An egg may explode at a slightly different spot on other screens; damage is counted only by the thrower.
+- The fox decoy runs separately on every computer: shooting it removes it only for the shooter.
+- A swarm picks its target again on every computer; if two are equally close to the crosshair, others may see it chase the wrong one. Damage is counted only by the bee.
+- A player who joins later does not see burrows or clouds that already exist.
 - Reloading and the dust of a galloping horse are not shown to others.
 - No match end or winner yet.

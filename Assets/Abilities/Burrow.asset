@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c001331e386e9004082bd2040141005e, type: 3}
+  m_Name: Burrow
+  m_EditorClassIdentifier: Assembly-CSharp::BurrowAbility
+  title: Burrow
+  description: 'Digs two holes: under your feet and where you look. Step into one
+    to come out of the other. Lasts 15 seconds.'
+  icon: {fileID: 2800000, guid: 26788c033a3ab184ab366b4d6940ed08, type: 3}
+  sound: {fileID: 8300000, guid: 16789fe5901c6ce4484268e379a825c5, type: 3}
+  effects: {fileID: 11400000, guid: 79f8867e0046aa64ca50311f23310630, type: 2}
+  duration: 15
+  cooldown: 12
+  charges: 1
+  screenTint: {r: 0, g: 0, b: 0, a: 0}
+  denied: No room for a burrow there
+  range: 24
+  hole: {fileID: 4128272742730889203, guid: 4214a1251752fc54b9786ff0807457a1, type: 3}
+  hop: {fileID: 8300000, guid: b9a0b7bee1c2f444481b39721b745622, type: 3}

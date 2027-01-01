@@ -158,7 +158,7 @@ public class NetPlayer : NetworkBehaviour
         };
         if (!move.IsGrounded) state.Flags |= PlayerFlags.Airborne;
         if (move.IsSliding) state.Flags |= PlayerFlags.Sliding;
-        if (move.CrouchOffset > 0f) state.Flags |= PlayerFlags.Crouching;
+        if (move.IsCrouching) state.Flags |= PlayerFlags.Crouching;
         if (move.IsSprinting) state.Flags |= PlayerFlags.Sprinting;
         if (vault.IsVaulting) state.Flags |= PlayerFlags.Vaulting;
         if (disguise.Animal.Eating) state.Flags |= PlayerFlags.Eating;
@@ -200,6 +200,7 @@ public class NetPlayer : NetworkBehaviour
     public void SendStun(float seconds) => StunRpc(seconds);
     public void SendBlind(float seconds) => BlindRpc(seconds);
     public void SendPush(Vector3 velocity) => PushRpc(velocity);
+    public void SendDisarm(float seconds) => DisarmRpc(seconds);
 
     // ---- Повідомлення ----
 
@@ -227,7 +228,8 @@ public class NetPlayer : NetworkBehaviour
         // Постріл міг летіти ще в попереднє життя
         if (life == null || health.IsDead || victimLife != lifeNumber) return;
         lastAttacker = attacker;
-        health.TakeDamage(damage, point, direction);
+        NetPlayer from = Find(attacker);
+        health.TakeDamage(damage, point, direction, from != null && from.body != null ? from.body.Health : null);
     }
 
     [Rpc(SendTo.Owner)]
@@ -246,6 +248,12 @@ public class NetPlayer : NetworkBehaviour
     private void PushRpc(Vector3 velocity)
     {
         if (life != null) status.Push(velocity);
+    }
+
+    [Rpc(SendTo.Owner)]
+    private void DisarmRpc(float seconds)
+    {
+        if (life != null) status.Disarm(seconds);
     }
 
     [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Owner)]

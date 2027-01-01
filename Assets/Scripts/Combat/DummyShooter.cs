@@ -38,13 +38,13 @@ public class DummyShooter : MonoBehaviour, IAffected
     {
         helplessTimer -= Time.deltaTime;
         Vector3 eye = transform.position + Vector3.up * muzzleHeight;
-        if (health.IsDead || helplessTimer > 0f || target == null || !target.IsNoticeable || !Sees(eye, target.transform.position))
+        if (health.IsDead || helplessTimer > 0f || target == null || !target.IsNoticeable || !Sees(eye, target.Middle))
         {
             timer = noticeTime;
             return;
         }
 
-        Vector3 aim = target.transform.position - eye;
+        Vector3 aim = target.Middle - eye;
         Quaternion facing = Quaternion.LookRotation(new Vector3(aim.x, 0f, aim.z));
         transform.rotation = Quaternion.RotateTowards(transform.rotation, facing, turnSpeed * Time.deltaTime);
 
@@ -57,11 +57,12 @@ public class DummyShooter : MonoBehaviour, IAffected
     // Оглушена чи засліплена мішень просто не стріляє
     public void Stun(float seconds) => helplessTimer = Mathf.Max(helplessTimer, seconds);
     public void Blind(float seconds) => helplessTimer = Mathf.Max(helplessTimer, seconds);
+    public void Disarm(float seconds) => helplessTimer = Mathf.Max(helplessTimer, seconds);
     public void Push(Vector3 velocity) { }
 
     private bool Sees(Vector3 eye, Vector3 point)
     {
-        if ((point - eye).sqrMagnitude > radius * radius) return false;
+        if ((point - eye).sqrMagnitude > radius * radius || Cloud.Hides(eye, point)) return false;
         Vector3 direction = (point - eye).normalized;
         return Cast(eye, direction, out RaycastHit hit) && hit.collider.GetComponentInParent<Pl_life>() == target;
     }
@@ -84,7 +85,7 @@ public class DummyShooter : MonoBehaviour, IAffected
 
         effects.ShowTracer(muzzle, hit.point);
         Health victim = hit.collider.GetComponentInParent<Health>();
-        if (victim != null) victim.TakeDamage(damage, hit.point, direction);
+        if (victim != null) victim.TakeDamage(damage, hit.point, direction, health);
         else effects.ShowImpact(hit.point, hit.normal);
     }
 

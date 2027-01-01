@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88a6944c49869b04cb67c8a57af3fce9, type: 3}
+  m_Name: Mouse
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  displayName: Mouse
+  icon: {fileID: 2800000, guid: f0c46a3babfc5964c8ed3eea50cf5be9, type: 3}
+  model: {fileID: 3757859028412826289, guid: 005c5c3e48a51434cafbb967974432fd, type: 3}
+  animal: {fileID: 3119720294607278209, guid: 7d83f1ee6df655b4891a2b579d9abcca, type: 3}
+  hands: {fileID: 333076988222772853, guid: f01506ebc59a77946bed4c4c3a134c50, type: 3}
+  maxHealth: 60
+  ability: {fileID: 11400000, guid: db362233772d4764b91ffdd71aa5f3d6, type: 2}

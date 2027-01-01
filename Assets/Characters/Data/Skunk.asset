@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88a6944c49869b04cb67c8a57af3fce9, type: 3}
+  m_Name: Skunk
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  displayName: Skunk
+  icon: {fileID: 2800000, guid: 2a1a08b0a68a2d849a85ce6d2c2c5ce6, type: 3}
+  model: {fileID: 6752914739850419380, guid: 20675056a4ea5fd4c962b72094b021d7, type: 3}
+  animal: {fileID: 3389080679858968975, guid: e8c52e31898ee7d4989103c795b64fba, type: 3}
+  hands: {fileID: 794983052865338873, guid: be669f772288eaa439b7cabd4cdaa35a, type: 3}
+  maxHealth: 90
+  ability: {fileID: 11400000, guid: 6f317fa2819677d4f8150b46545677a6, type: 2}

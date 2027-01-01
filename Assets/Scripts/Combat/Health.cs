@@ -11,6 +11,8 @@ public class Health : MonoBehaviour
     public bool IsDead => Current <= 0f;
     // Яку частину шкоди поглинає щит, від 0 до 1
     public float Absorb { get; set; }
+    // Яка частина шкоди повертається тому, хто її завдав
+    public float Reflect { get; set; }
 
     // Куди й з якого боку влучили востаннє
     public Vector3 HitPoint { get; private set; }
@@ -21,6 +23,7 @@ public class Health : MonoBehaviour
 
     public event Action<float> Damaged;
     public event Action Died;
+    public event Action<float> Reflected;
 
     private void Awake()
     {
@@ -35,7 +38,7 @@ public class Health : MonoBehaviour
     }
 
     // Повертає true, якщо саме цей удар вбив
-    public bool TakeDamage(float amount, Vector3 point, Vector3 direction)
+    public bool TakeDamage(float amount, Vector3 point, Vector3 direction, Health attacker = null)
     {
         if (Forward != null)
         {
@@ -43,6 +46,7 @@ public class Health : MonoBehaviour
             return false;
         }
 
+        float returned = amount * Reflect;
         amount *= 1f - Absorb;
         if (IsDead || amount <= 0f) return false;
 
@@ -50,6 +54,12 @@ public class Health : MonoBehaviour
         HitDirection = direction;
         Current = Mathf.Max(Current - amount, 0f);
         Damaged?.Invoke(amount);
+        // Дрібне не повертаємо, інакше двоє їжаків перекидалися б ним без кінця
+        if (returned >= 1f && attacker != null)
+        {
+            attacker.TakeDamage(returned, attacker.transform.position, -direction);
+            Reflected?.Invoke(returned);
+        }
         if (!IsDead) return false;
 
         Died?.Invoke();

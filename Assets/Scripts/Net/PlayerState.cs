@@ -72,6 +72,8 @@ public struct PlayerState : INetworkSerializable
     {
         if (from.Life != to.Life) return t < 0.5f ? from : to;
         PlayerState result = t < 0.5f ? from : to;
+        // Кролик перестрибнув через нору: між двома місцями його не було
+        if ((from.Position - to.Position).sqrMagnitude > 16f) return result;
         result.Position = Vector3.Lerp(from.Position, to.Position, t);
         result.Velocity = Vector3.Lerp(from.Velocity, to.Velocity, t);
         result.Yaw = Mathf.LerpAngle(from.Yaw, to.Yaw, t);

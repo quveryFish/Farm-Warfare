@@ -23819,7 +23819,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimalHerd
   catalog: {fileID: 11400000, guid: d689180967bef3c458ab0244898f3165, type: 2}
-  perKind: 4
+  perKind: 3
   area: {x: 80, y: 80}
 --- !u!4 &1200261017
 Transform:
