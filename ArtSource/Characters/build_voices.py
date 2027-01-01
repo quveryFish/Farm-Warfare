@@ -105,7 +105,99 @@ def dog():
     return together(0.7, [(0.0, 1.0, bark(13, 330, 0.2)), (0.34, 0.9, bark(14, 350, 0.21))])
 
 
+def bleat(seed, f, length, shake, formants):
+    """Мекання: гучність і тон швидко тремтять."""
+    x = call(seed, length, [(0, f * 0.92), (0.2, f * 1.08), (0.7, f), (1, f * 0.85)], formants, [(0, 0), (0.1, 0.9), (0.7, 1), (1, 0)], 0.6, 0.12, 0.35, (shake, 0.045))
+    t = times(length)[:len(x)]
+    return x * (0.66 + 0.34 * np.sin(2 * np.pi * shake * t))
+
+
+def goat():
+    return bleat(21, 330, 0.95, 9.5, [([(0, 700), (0.2, 1100), (1, 850)], 240, 1), (flat(1900), 380, 0.6), (flat(3000), 500, 0.25)])
+
+
+def sheep():
+    return bleat(22, 215, 1.1, 7.0, [([(0, 450), (0.2, 850), (1, 650)], 200, 1), (flat(1500), 320, 0.55), (flat(2600), 450, 0.2)])
+
+
+def rabbit():
+    def squeak(seed, f, length):
+        return call(seed, length, [(0, f), (0.3, f * 1.3), (1, f * 0.9)], [(flat(1900), 500, 1), (flat(3500), 700, 0.5)], HIT, 1.0, 0.25)
+    return together(0.5, [(0.0, 0.7, squeak(23, 900, 0.12)), (0.2, 1.0, squeak(24, 1000, 0.18))])
+
+
+def turkey():
+    """Ґелґотання: швидка низка коротких звуків, що падає донизу."""
+    pieces = []
+    for i in range(11):
+        f = 620 - 24 * i + 40 * (i % 2)
+        pieces.append((0.02 + i * 0.075, 1 - 0.04 * i, call(30 + i, 0.085, [(0, f), (0.35, f * 1.25), (1, f * 0.8)], [(flat(1050), 300, 1), (flat(2300), 450, 0.6)], HIT, 0.6, 0.12, 0.25)))
+    return together(1.0, pieces)
+
+
+def goose():
+    def honk(seed, f, length):
+        return call(seed, length, [(0, f * 0.85), (0.2, f * 1.15), (0.5, f * 1.3), (1, f * 0.9)], [([(0, 700), (0.3, 1150), (1, 800)], 200, 1), (flat(2100), 380, 0.75), (flat(3200), 500, 0.3)], HIT, 0.3, 0.1, 0.4)
+    return together(0.95, [(0.0, 1.0, honk(42, 300, 0.34)), (0.45, 0.9, honk(43, 320, 0.4))])
+
+
+def rooster():
+    """Ку-ку-рі-ку."""
+    def note(seed, points, length):
+        return call(seed, length, points, [(flat(1300), 350, 1), (flat(2700), 550, 0.7), (flat(4000), 700, 0.25)], [(0, 0), (0.1, 1), (0.75, 0.85), (1, 0)], 0.55, 0.1, 0.2)
+    return together(1.9, [(0.0, 0.7, note(44, [(0, 520), (1, 640)], 0.17)), (0.22, 0.8, note(45, [(0, 640), (1, 760)], 0.18)),
+                          (0.44, 1.0, note(46, [(0, 760), (0.3, 1020), (1, 980)], 0.42)), (0.88, 0.95, note(47, [(0, 800), (0.15, 1000), (0.6, 820), (1, 470)], 0.95))])
+
+
+def hedgehog():
+    """Сопе й пирхає."""
+    t = times(0.8)
+    rng = np.random.default_rng(48)
+    x = np.zeros(len(t))
+    for at, level in ((0.0, 0.7), (0.19, 1), (0.36, 0.8), (0.55, 1)):
+        k = np.clip((t - at) / 0.14, 0, 1)
+        x += level * noise(rng, t, 700, 4200) * np.sin(np.pi * k) ** 2
+    return x + 0.25 * call(49, 0.8, [(0, 160), (1, 130)], [(flat(600), 200, 1)], flat(1), 0.8, 0.2, 0.8) * (x != 0)
+
+
+def fox():
+    def yip(seed, f, length):
+        return call(seed, length, [(0, f * 0.8), (0.2, f * 1.35), (1, f * 0.75)], [([(0, 800), (0.3, 1500), (1, 900)], 320, 1), (flat(2700), 500, 0.55)], [(0, 0), (0.06, 1), (0.4, 0.7), (1, 0)], 0.6, 0.3, 0.35)
+    return together(0.85, [(0.0, 0.85, yip(50, 560, 0.14)), (0.2, 0.9, yip(51, 600, 0.14)), (0.42, 1.0, yip(52, 640, 0.34))])
+
+
+def mouse():
+    def squeak(seed, f, length):
+        return call(seed, length, [(0, f), (0.4, f * 1.25), (1, f)], [(flat(3200), 900, 1)], HIT, 1.4, 0.08)
+    return together(0.42, [(0.0, 0.8, squeak(53, 2100, 0.07)), (0.12, 1.0, squeak(54, 2300, 0.08)), (0.26, 0.7, squeak(55, 2000, 0.1))])
+
+
+def bull():
+    return call(56, 1.5, [(0, 70), (0.2, 112), (0.65, 104), (1, 62)],
+                [([(0, 240), (0.3, 430), (1, 260)], 110, 1), ([(0, 600), (0.3, 820), (1, 600)], 150, 0.6), (flat(1900), 350, 0.15)],
+                [(0, 0), (0.1, 0.9), (0.6, 1), (1, 0)], 0.75, 0.16, 0.55)
+
+
+def buzz(seed, length, f):
+    t = times(length)
+    rng = np.random.default_rng(seed)
+    wobble = np.cumsum(1 + 0.05 * np.sin(2 * np.pi * 3.1 * t) + 0.03 * np.sin(2 * np.pi * 7.7 * t + 1)) / SR
+    x = sum(np.sin(2 * np.pi * f * k * wobble + k) / k ** 0.8 for k in range(1, 15))
+    return x + 0.5 * noise(rng, t, 300, 3000)
+
+
+def bee():
+    x = buzz(57, 0.9, 205)
+    return x * np.sin(np.pi * times(0.9) / 0.9) ** 0.6
+
+
+def skunk():
+    def chirr(seed, f, length):
+        return call(seed, length, [(0, f), (0.5, f * 1.15), (1, f * 0.8)], [(flat(1400), 400, 1), (flat(2800), 600, 0.4)], HIT, 0.7, 0.35, 0.7)
+    return together(0.7, [(i * 0.13, 0.75 + 0.06 * i, chirr(58 + i, 380 - i * 12, 0.12)) for i in range(5)])
+
+
 if __name__ == "__main__":
     os.makedirs(sys.argv[1], exist_ok=True)
-    for build in (pig, horse, chicken, cow, duck, cat, dog):
+    for build in (pig, horse, chicken, cow, duck, cat, dog, goat, sheep, rabbit, turkey, goose, rooster, hedgehog, fox, mouse, bull, bee, skunk):
         save(build.__name__.capitalize(), build(), 0.7)

@@ -17,15 +17,21 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Environment"))
 import build_weapons as bw  # noqa: E402
+import sculpt  # noqa: E402
 from build_textures import save_png  # noqa: E402
 
 SIZE = 1024
 recipes = []        # (матеріал, функція розмальовки, центр, радіуси) для кожної частини
 
-FEATHERS = ("Chicken_Feather", "Chicken_Tip", "Duck_Body", "Duck_Breast", "Duck_White", "Duck_Blue", "Duck_Head")
-SKIN = ("Pig_Skin", "Pig_Light", "Cow_Nose", "Cat_Pink", "Chicken_Comb")
-HARD = ("Pig_Hoof", "Horse_Hoof", "Cow_Hoof", "Cow_Horn", "Beak", "Claw")
-IRIS = {"Cat": (0.55, 0.62, 0.12), "Chicken": (0.80, 0.36, 0.05), "Duck": (0.42, 0.20, 0.08), "Pig": (0.25, 0.36, 0.45)}
+FEATHERS = ("Chicken_Feather", "Chicken_Tip", "Duck_Body", "Duck_Breast", "Duck_White", "Duck_Blue", "Duck_Head",
+            "Turkey_Body", "Turkey_Tip", "Turkey_White", "Goose_White", "Goose_Grey", "Rooster_Body", "Rooster_Neck", "Rooster_Tail")
+SKIN = ("Pig_Skin", "Pig_Light", "Cow_Nose", "Cat_Pink", "Chicken_Comb", "Turkey_Skin", "Hole")
+HARD = ("Pig_Hoof", "Horse_Hoof", "Cow_Hoof", "Cow_Horn", "Beak", "Claw", "Gold", "Hedgehog_Quill", "Hedgehog_Tip", "Bee_Wing")
+WOOL = ("Sheep_Wool", "Dirt")
+SMALL = ("Cat", "Rabbit", "Mouse", "Hedgehog", "Skunk", "Bee")
+IRIS = {"Cat": (0.55, 0.62, 0.12), "Chicken": (0.80, 0.36, 0.05), "Duck": (0.42, 0.20, 0.08), "Pig": (0.25, 0.36, 0.45),
+        "Goat": (0.70, 0.52, 0.16), "Turkey": (0.35, 0.18, 0.07), "Goose": (0.20, 0.36, 0.52), "Rooster": (0.85, 0.40, 0.05), "Fox": (0.72, 0.42, 0.06),
+        "Mouse": (0.10, 0.04, 0.03), "Hedgehog": (0.10, 0.05, 0.03), "Bull": (0.45, 0.10, 0.03), "Bee": (0.16, 0.07, 0.03)}
 
 
 def remember(obj, mat, paint=None, center=None, radius=None):
@@ -110,7 +116,7 @@ def rasterize(mesh):
     uv = np.zeros(len(mesh.loops) * 2)
     mesh.uv_layers.active.data.foreach_get("uv", uv)
     uv = uv.reshape(-1, 2) * SIZE - 0.5
-    normals = np.array([n.vector for n in mesh.corner_normals])
+    normals = np.array(sculpt.corner_normals(mesh))
     verts = np.array([v.co for v in mesh.vertices])
     origin = np.zeros(len(mesh.vertices) * 3)
     mesh.attributes["origin"].data.foreach_get("vector", origin)
@@ -261,6 +267,16 @@ def feathers(base, p, flow, center, scale):
     return color, 0.24 + rim * 0.06, -t2 * 3.0 + barbs * 0.5 + shaft * 0.8
 
 
+def wool(base, p):
+    """Дрібні завитки: темніші западини між ними."""
+    curl = 1 - np.abs(fbm3(p * 34, 2, 31)) * 2.6
+    fine = noise3(p * 150, 37)
+    patch = fbm3(p * 6, 3, 39)
+    hollow = smooth(0.35, -0.4, curl)
+    color = base * (1.02 + fine * 0.10 + patch * 0.14)[:, None] * (1 - hollow * 0.10)[:, None]
+    return color, np.full(len(p), 0.10), curl * 2.6 + fine * 0.6
+
+
 def skin(base, p, name):
     blotch = fbm3(p * 8, 4, 51)
     pores = noise3(p * 260, 53)
@@ -321,7 +337,8 @@ def flow_of(part, four_legged):
     return (0, 1, 0)
 
 
-def paint_model(name, mesh, pieces, texture_folder, four_legged):
+def paint_model(name, mesh, pieces, texture_folder, four_legged, sources):
+    """Повертає дані про пофарбовані точки: з них виросте хутро."""
     pixels, polygon, points, normals, origin = rasterize(mesh)
     recipe_of, piece_of = np.zeros(len(mesh.polygons), int), np.zeros(len(mesh.polygons), int)
     mesh.attributes["recipe"].data.foreach_get("value", recipe_of)
@@ -329,13 +346,16 @@ def paint_model(name, mesh, pieces, texture_folder, four_legged):
     recipe, piece = recipe_of[polygon], piece_of[polygon]
     n = len(pixels)
     color, smoothness, height = np.zeros((n, 3)), np.full(n, 0.2), np.zeros(n)
-    animal = next((a for a in ("Pig", "Horse", "Cow", "Chicken", "Duck", "Cat", "Dog") if name.startswith(a)), "")
+    animal = name.removesuffix("Animal").removesuffix("Hand")
 
     # Межі плям ідуть за шерстинками, а не рівною лінією
     flows = np.array([flow_of(part, four_legged) for part in pieces], float)
     flows /= np.linalg.norm(flows, axis=1, keepdims=True)
     flow = flows[piece]
     ragged = np.stack([noise3(along(origin, flow, 150, 0.16), 90 + k) for k in range(3)], 1) * 0.010
+    for index, source in sources.items():
+        w = np.flatnonzero((piece == index) & (recipe < 0))
+        recipe[w], origin[w] = source.look_up(points[w], ragged[w] * (0.5 if four_legged else 0.8))
     names = np.empty(n, object)
     for r in np.unique(recipe):
         where = np.flatnonzero(recipe == r)
@@ -362,6 +382,8 @@ def paint_model(name, mesh, pieces, texture_folder, four_legged):
                 c = np.array([[0.0, p[:, 1].mean(), p[:, 2].mean()]]) if pieces[part] in ("Body", "Head", "Tail") else p.mean(0, keepdims=True)
                 scale = (46 if pieces[part] == "Head" else 30) * (1.7 if four_legged else 1.0)
                 color[w], smoothness[w], height[w] = feathers(base, p, f, c, scale)
+            elif mat in WOOL:
+                color[w], smoothness[w], height[w] = wool(base, p)
             elif mat in SKIN:
                 color[w], smoothness[w], height[w] = skin(base, p, mat)
             elif mat in HARD:
@@ -371,16 +393,23 @@ def paint_model(name, mesh, pieces, texture_folder, four_legged):
             elif mat == "Yard_Hay":
                 color[w], smoothness[w] = np.array([0.86, 0.66, 0.26]), 0.75
             else:
-                color[w], smoothness[w], height[w] = fur(base, p, f, 1.4 if four_legged and animal == "Cat" else 1.0)
+                color[w], smoothness[w], height[w] = fur(base, p, f, 1.4 if four_legged and animal in SMALL else 1.0)
+
+    line = sculpt.mouth(animal, origin, np.array([part == "Head" for part in pieces])[piece])
+    color *= (1 - smooth(0.0, 0.8, line) * 0.82)[:, None]
+    height -= line * 3.0
 
     # Пил на ногах і тінь у складках
     soft = np.array([m not in ("Eye_Iris", "Eye_White", "Eye_Glint") for m in names])
-    if not name.endswith("Hand"):
+    if not name.endswith(("Hand", "Ball", "SwarmBee", "Hole")):
         low = 0.10 if four_legged else 0.16
         dust = smooth(low, 0.0, points[:, 2]) * (0.55 + fbm3(origin * 30, 3, 95) * 0.5) * soft
         color = color * (1 - dust[:, None] * 0.6) + np.array([0.42, 0.32, 0.22]) * dust[:, None] * 0.6
-    shade = occlusion(mesh, pixels, points, normals)
+    shade = hidden = occlusion(mesh, pixels, points, normals)
     shade = np.where(soft, 0.42 + 0.58 * smooth(0.05, 0.85, shade), 0.8 + 0.2 * shade)
+    # На стиках рук і ніг глибока тінь виглядала б кільцем
+    limbs = np.array([part.startswith(("Upper", "Lower", "Thigh", "Shin", "Leg", "Foot")) or part[-1].isdigit() for part in pieces])[piece]
+    hidden, shade = shade, np.where(limbs & soft, np.maximum(shade, 0.84), np.maximum(shade, 0.55))
     # Тіні тепліші за чорний
     color = color * np.stack([shade ** 0.85, shade, shade ** 1.05], 1)
     smoothness = smoothness * (0.6 + 0.4 * shade)
@@ -401,6 +430,7 @@ def paint_model(name, mesh, pieces, texture_folder, four_legged):
     os.makedirs(texture_folder, exist_ok=True)
     save_png(os.path.join(texture_folder, name + ".png"), image[..., :4])
     save_png(os.path.join(texture_folder, name + "_N.png"), bump)
+    return pixels, points, normals, piece, names, color.mean(1), hidden
 
 
 # ------------------------------------------------------------------ збереження
@@ -409,13 +439,26 @@ def export_model(name, build, folder, four_legged=False):
     """Як bw.export_model, але вся модель має один матеріал із власною текстурою."""
     bw.parts.clear()
     result = build()
+    # Дрібні предмети й так прості
+    living = not name.endswith(("Ball", "SwarmBee", "Hole"))
+    animal = name.removesuffix("Animal").removesuffix("Hand")
+    for group in bw.parts.values():
+        for obj in group:
+            if "recipe" not in obj:
+                remember(obj, obj.data.materials[0].name)
+    sources = sculpt.fuse(bw.parts, four_legged, animal in sculpt.SLEEK) if living else {}
     objects = [(obj, key) for key, group in bw.parts.items() for obj in group]
+    sources = {i: sources[obj] for i, (obj, _) in enumerate(objects) if obj in sources}
     keys = list(bw.parts)
     pieces = [key[0] for _, key in objects]
     owner = [keys.index(key) for _, key in objects]
     whole = combine(objects)
     textures = os.path.join(folder, "..", "Textures")
-    paint_model(name, whole.data, pieces, textures, four_legged)
+    data = paint_model(name, whole.data, pieces, textures, four_legged, sources)
+    coat = {}
+    if living:
+        pivots = [tuple(bw.to_blender(*key[1])) for _, key in objects]
+        coat = sculpt.grow_coat(name, animal, pieces, pivots, four_legged, data, FEATHERS, SIZE, sum(p.area for p in whole.data.polygons))
 
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
@@ -435,8 +478,12 @@ def export_model(name, build, folder, four_legged=False):
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if owner[f[layer]] != index], context="FACES")
         bm.to_mesh(mesh)
         bm.free()
-        for attribute in ("piece", "recipe", "origin"):
-            mesh.attributes.remove(mesh.attributes[attribute])
+        blades = [blade for i, k in enumerate(owner) if k == index for blade in coat.get(i, [])]
+        if living:
+            sculpt.plant(mesh, blades, SIZE)
+        for attribute in ("piece", "recipe", "origin", "soft_normal"):
+            if attribute in mesh.attributes:
+                mesh.attributes.remove(mesh.attributes[attribute])
         mesh.materials.clear()
         mesh.materials.append(mat)
         mesh.polygons.foreach_set("material_index", [0] * len(mesh.polygons))
