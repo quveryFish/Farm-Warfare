@@ -102,6 +102,112 @@ New-Picture 'IconShield' 128 128 {
     $g.CompositingMode = 'SourceCopy'
     $g.FillEllipse($none, 48, 56, 10, 18); $g.FillEllipse($none, 70, 56, 10, 18)
 }
+function Add-Circles($g, $list) {
+    foreach ($c in $list) { $g.FillEllipse($white, [float]($c[0] - $c[2]), [float]($c[1] - $c[2]), [float]($c[2] * 2), [float]($c[2] * 2)) }
+}
+function Get-Curve([float[]]$xy) {
+    $p = New-Object Drawing.Drawing2D.GraphicsPath
+    for ($i = 0; $i + 7 -lt $xy.Length; $i += 6) { $p.AddBezier($xy[$i], $xy[$i + 1], $xy[$i + 2], $xy[$i + 3], $xy[$i + 4], $xy[$i + 5], $xy[$i + 6], $xy[$i + 7]) }
+    return , $p
+}
+New-Picture 'IconRam' 128 128 {
+    param($g)
+    # Закручений ріг і лінії розгону
+    $g.DrawPath((Get-Pen 17), (Get-Curve 46, 104, 110, 112, 122, 30, 76, 24, 44, 22, 36, 66, 68, 70))
+    foreach ($l in @(6, 40, 28), @(12, 62, 24), @(6, 84, 34)) { $g.DrawLine((Get-Pen 8), $l[0], $l[1], $l[2], $l[1]) }
+}
+New-Picture 'IconWool' 128 128 {
+    param($g)
+    Add-Circles $g (@(36, 76, 24), @(58, 54, 28), @(88, 62, 26), @(100, 84, 20), @(68, 84, 26), @(46, 90, 18), @(84, 92, 18))
+    Add-Circles $g (@(20, 40, 7), @(106, 28, 8), @(84, 20, 5))
+}
+New-Picture 'IconStink' 128 128 {
+    param($g)
+    Add-Circles $g (@(36, 92, 20), @(60, 80, 24), @(88, 86, 22), @(66, 98, 20))
+    foreach ($x in 34, 64, 94) { $g.DrawPath((Get-Pen 8), (Get-Curve $x, 52, ($x - 16), 40, ($x + 16), 28, $x, 12)) }
+}
+New-Picture 'IconBurrow' 128 128 {
+    param($g)
+    $g.FillEllipse($white, 10, 78, 108, 40)
+    $g.FillEllipse($white, 44, 54, 40, 52)
+    $g.DrawLine((Get-Pen 15), 54, 60, 46, 18); $g.DrawLine((Get-Pen 15), 74, 60, 82, 18)
+    $g.CompositingMode = 'SourceCopy'
+    $cut = Get-Pen 7; $cut.Color = [Drawing.Color]::Transparent
+    $g.DrawArc($cut, 24, 84, 80, 24, 20, 140)
+    $g.FillEllipse($none, 53, 68, 7, 9); $g.FillEllipse($none, 68, 68, 7, 9)
+}
+New-Picture 'IconReveal' 128 128 {
+    param($g)
+    # Постать за стіною у видошукачі
+    $g.FillEllipse($white, 52, 34, 24, 24); $g.FillPie($white, 38, 62, 52, 60, 180, 180)
+    foreach ($c in @(12, 12, 1, 1), @(116, 12, -1, 1), @(12, 116, 1, -1), @(116, 116, -1, -1)) {
+        $g.DrawLines((Get-Pen 9), (Get-Points $c[0], ($c[1] + 24 * $c[3]), $c[0], $c[1], ($c[0] + 24 * $c[2]), $c[1]))
+    }
+}
+New-Picture 'IconPeck' 128 128 {
+    param($g)
+    # Дзьоб вихоплює пістолет
+    $g.FillPolygon($white, (Get-Points 4, 20, 58, 34, 34, 50)); $g.FillPolygon($white, (Get-Points 4, 78, 34, 58, 58, 66))
+    $g.FillPolygon($white, (Get-Points 50, 40, 122, 40, 122, 62, 90, 62, 82, 102, 58, 102, 64, 62, 50, 62))
+}
+New-Picture 'IconRally' 128 128 {
+    param($g)
+    # Три кулі одна за одною
+    foreach ($y in 16, 52, 88) {
+        $g.FillRectangle($white, 34, $y, 48, 24)
+        $g.FillPie($white, 62, $y, 44, 24, -90, 180)
+        $g.DrawLine((Get-Pen 7), 8, ($y + 12), 22, ($y + 12))
+    }
+}
+New-Picture 'IconCurl' 128 128 {
+    param($g)
+    foreach ($i in 0..13) {
+        $a = $i / 14 * 2 * [math]::PI; $b = 0.17
+        $g.FillPolygon($white, (Get-Points (64 + 36 * [math]::Cos($a - $b)), (64 + 36 * [math]::Sin($a - $b)), (64 + 60 * [math]::Cos($a)), (64 + 60 * [math]::Sin($a)), (64 + 36 * [math]::Cos($a + $b)), (64 + 36 * [math]::Sin($a + $b))))
+    }
+    $g.FillEllipse($white, 26, 26, 76, 76)
+    $g.CompositingMode = 'SourceCopy'
+    $cut = Get-Pen 7; $cut.Color = [Drawing.Color]::Transparent
+    $g.DrawArc($cut, 42, 42, 44, 44, 60, 290); $g.DrawArc($cut, 54, 54, 20, 20, 90, 220)
+}
+New-Picture 'IconDecoy' 128 128 {
+    param($g)
+    # Лис і його копія пунктиром
+    $head = Get-Points 20, 22, 42, 40, 66, 40, 88, 22, 86, 66, 54, 104, 22, 66
+    $dash = Get-Pen 6; $dash.DashStyle = 'Dash'
+    $g.TranslateTransform(20, 0); $g.DrawPolygon($dash, $head); $g.TranslateTransform(-34, 6)
+    $g.CompositingMode = 'SourceCopy'; $g.FillPolygon($none, $head); $cut = Get-Pen 12; $cut.Color = [Drawing.Color]::Transparent; $g.DrawPolygon($cut, $head)
+    $g.CompositingMode = 'SourceOver'; $g.FillPolygon($white, $head)
+    $g.CompositingMode = 'SourceCopy'; $g.FillEllipse($none, 36, 56, 9, 9); $g.FillEllipse($none, 63, 56, 9, 9)
+}
+New-Picture 'IconShrink' 128 128 {
+    param($g)
+    Add-Circles $g (@(64, 70, 15), @(50, 53, 10), @(78, 53, 10))
+    foreach ($c in @(10, 10, 1, 1), @(118, 10, -1, 1), @(10, 118, 1, -1), @(118, 118, -1, -1)) {
+        $x = $c[0] + 26 * $c[2]; $y = $c[1] + 26 * $c[3]
+        $g.DrawLine((Get-Pen 9), $c[0], $c[1], $x, $y)
+        $g.DrawLines((Get-Pen 9), (Get-Points $x, ($y - 18 * $c[3]), $x, $y, ($x - 18 * $c[2]), $y))
+    }
+}
+New-Picture 'IconRage' 128 128 {
+    param($g)
+    $g.DrawPath((Get-Pen 14), (Get-Curve 42, 50, 16, 50, 12, 30, 18, 12)); $g.DrawPath((Get-Pen 14), (Get-Curve 86, 50, 112, 50, 116, 30, 110, 12))
+    $g.FillPolygon($white, (Get-Points 34, 42, 94, 42, 90, 82, 78, 114, 50, 114, 38, 82))
+    $g.CompositingMode = 'SourceCopy'
+    $cut = Get-Pen 7; $cut.Color = [Drawing.Color]::Transparent
+    $g.DrawLine($cut, 44, 58, 58, 66); $g.DrawLine($cut, 84, 58, 70, 66)
+    $g.FillEllipse($none, 53, 94, 8, 9); $g.FillEllipse($none, 67, 94, 8, 9)
+}
+New-Picture 'IconSwarm' 128 128 {
+    param($g)
+    foreach ($b in @(36, 42, 1.0), @(88, 62, 1.35), @(38, 96, 0.85)) {
+        $k = $b[2]; $x = $b[0]; $y = $b[1]
+        $g.FillEllipse($white, [float]($x - 15 * $k), [float]($y - 27 * $k), [float](13 * $k), [float](22 * $k)); $g.FillEllipse($white, [float]($x + 1 * $k), [float]($y - 29 * $k), [float](13 * $k), [float](23 * $k))
+        $g.CompositingMode = 'SourceCopy'; $g.FillEllipse($none, [float]($x - 24 * $k), [float]($y - 13 * $k), [float](48 * $k), [float](29 * $k)); $g.CompositingMode = 'SourceOver'
+        $g.FillEllipse($white, [float]($x - 21 * $k), [float]($y - 10 * $k), [float](42 * $k), [float](23 * $k))
+        $g.CompositingMode = 'SourceCopy'; foreach ($s in -7, 4) { $g.FillRectangle($none, [float]($x + $s * $k), [float]($y - 12 * $k), [float](5 * $k), [float](27 * $k)) }; $g.CompositingMode = 'SourceOver'
+    }
+}
 New-Picture 'Star' 128 128 {
     param($g)
     $xy = foreach ($i in 0..9) { $r = if ($i % 2) { 25 } else { 58 }; $a = $i * [math]::PI / 5 - [math]::PI / 2; 64 + $r * [math]::Cos($a); 66 + $r * [math]::Sin($a) }
@@ -126,6 +232,17 @@ New-Picture 'Glow' 128 128 {
     # Шари додаються один до одного, тому до середини яскравішає плавно
     $soft = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(9, 255, 255, 255))
     foreach ($r in 1..62) { $g.FillEllipse($soft, [float](64 - $r), [float](64 - $r), [float]($r * 2), [float]($r * 2)) }
+}
+
+# Клубок диму: м'які кола, нерівний край
+New-Picture 'Puff' 256 256 {
+    param($g)
+    $rng = New-Object Random 3
+    $lumps = foreach ($i in 0..8) { $a = $i * 0.698; $d = 30 + 16 * $rng.NextDouble(); , @((128 + $d * [math]::Cos($a)), (128 + $d * [math]::Sin($a)), (54 + 14 * $rng.NextDouble())) }
+    foreach ($l in @(, @(128, 128, 76)) + $lumps) {
+        $soft = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(4, 255, 255, 255))
+        foreach ($k in 1..30) { $r = $l[2] * $k / 30; $g.FillEllipse($soft, [float]($l[0] - $r), [float]($l[1] - $r), [float]($r * 2), [float]($r * 2)) }
+    }
 }
 
 # Пляма: велика калюжа, промені з краплями на кінцях. Другий шар трохи менший і світліший, тож край темніший

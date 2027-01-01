@@ -30,6 +30,13 @@ public class AnimalModel : MonoBehaviour
     [SerializeField] private float eatDrop = 0.1f;
     [SerializeField] private float lieDrop = 0.25f;
 
+    [Tooltip("На якій висоті літає. 0 - ходить по землі")]
+    [SerializeField] private float hover;
+
+    [Header("Голос")]
+    [Tooltip("Щоразу звучить випадковий, щоб стадо не кричало однаково")]
+    [SerializeField] private AudioClip[] voices = new AudioClip[0];
+
     [Header("Камера гравця")]
     public float cameraHeight = 0.9f;
     public float cameraDistance = 3f;
@@ -74,6 +81,7 @@ public class AnimalModel : MonoBehaviour
 
     public void Say()
     {
+        if (voices.Length > 0) voice.clip = voices[Random.Range(0, voices.Length)];
         voice.pitch = Random.Range(0.93f, 1.07f);
         voice.Play();
         sayTimer = 0.6f;
@@ -145,6 +153,9 @@ public class AnimalModel : MonoBehaviour
         // Птахи на ходу перевалюються з боку на бік
         float roll = IsBird ? Mathf.Sin(phase) * 5f * moveWeight : 0f;
         float rock = Mathf.Sin(phase * 2f) * 4f * running;
+        // Їсти й лежати сідає на землю
+        float flying = hover * (1f - fall) * (1f - lie) * (1f - 0.85f * Mathf.SmoothStep(0f, 1f, eatWeight)) * (1f - Rear);
+        bob = hover > 0f ? flying + Mathf.Sin(time * 2.3f) * 0.05f * flying / hover : bob;
         pose.localPosition = new Vector3(0f, bob + breath - lieDrop * lie * (1f - fall) + halfWidth * fall + Rear * lieDrop, 0f);
         pose.localRotation = Quaternion.Euler(rock - 62f * Rear, 0f, roll + 90f * fall);
     }
@@ -188,6 +199,7 @@ public class AnimalModel : MonoBehaviour
     {
         if (!IsBird) return;
         float flap = airWeight * (45f + Mathf.Sin(time * 38f) * 45f);
+        if (hover > 0f) flap = Mathf.Sin(time * 70f) * 32f * (1f - lieWeight) * (1f - deadWeight);
         wings[0].localRotation = Quaternion.Euler(0f, 0f, flap);
         wings[1].localRotation = Quaternion.Euler(0f, 0f, -flap);
     }

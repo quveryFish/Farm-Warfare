@@ -974,5 +974,11 @@ MonoBehaviour:
   eatPitch: 35
   eatDrop: 0.1
   lieDrop: 0.24
+  hover: 0
+  voices:
+  - {fileID: 8300000, guid: 922f66a08c72e1546bf95f7dbdc76089, type: 3}
+  - {fileID: 8300000, guid: b010406ae2c438a4e871dd0c400c86e3, type: 3}
+  - {fileID: 8300000, guid: 5d5db39d311bc0c4c9f9c6426bd23e96, type: 3}
+  - {fileID: 8300000, guid: b37268b1ecab54041ace198af4df05f6, type: 3}
   cameraHeight: 0.9
   cameraDistance: 2.6
