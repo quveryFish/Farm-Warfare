@@ -19,4 +19,9 @@ public abstract class Ability : ScriptableObject
     public virtual void Tick(Pl_ability user) { }
     // Викликається завжди, навіть якщо гравця вбито посеред дії
     public virtual void End(Pl_ability user) { }
+
+    // Те саме очима інших гравців: лише вигляд і звук, без шкоди
+    public virtual void ShowUse(RemoteBody body, Ray aim) { }
+    // Поки діє. Викликається і для того, хто приєднався посеред дії
+    public virtual void ShowActive(RemoteBody body, bool active) { }
 }

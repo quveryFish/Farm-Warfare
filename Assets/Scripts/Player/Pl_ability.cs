@@ -35,6 +35,9 @@ public class Pl_ability : MonoBehaviour
     // Скільки секунд до наступного заряду
     public float RechargeLeft => Charges < Data.charges ? recharge : 0f;
 
+    // Звідки й куди спрямована використана здібність. За цим її показують інші гравці
+    public event System.Action<Ray> Used;
+
     private void Awake()
     {
         disguise = GetComponent<Pl_disguise>();
@@ -92,6 +95,7 @@ public class Pl_ability : MonoBehaviour
         ActiveLeft = Data.duration;
         voice.pitch = Random.Range(0.97f, 1.03f);
         if (Data.sound != null) voice.PlayOneShot(Data.sound);
+        Used?.Invoke(Aim());
         Data.Begin(this);
     }
 

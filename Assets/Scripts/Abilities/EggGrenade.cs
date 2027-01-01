@@ -13,10 +13,12 @@ public class EggGrenade : MonoBehaviour
 
     private EggAbility data;
     private Pl_ability owner;
+    private Rigidbody thrower;
+    private bool harmless;
     private Vector3 velocity;
     private float age;
 
-    public static void Launch(EggAbility data, Pl_ability owner, Vector3 position, Vector3 velocity)
+    public static void Launch(EggAbility data, Pl_ability owner, Rigidbody thrower, Vector3 position, Vector3 velocity)
     {
         GameObject shape = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         shape.name = "EggGrenade";
@@ -27,6 +29,8 @@ public class EggGrenade : MonoBehaviour
         var egg = shape.AddComponent<EggGrenade>();
         egg.data = data;
         egg.owner = owner;
+        egg.thrower = thrower;
+        egg.harmless = owner == null;
         egg.velocity = velocity;
     }
 
@@ -53,7 +57,7 @@ public class EggGrenade : MonoBehaviour
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {
-            if (owner != null && Hits[i].rigidbody == owner.Body || Hits[i].distance >= nearest) continue;
+            if (thrower != null && Hits[i].rigidbody == thrower || Hits[i].distance >= nearest) continue;
             nearest = Hits[i].distance;
             // Точка трохи перед поверхнею, щоб стіна не затулила вибух від самої себе
             point = transform.position + step.normalized * Mathf.Max(nearest - 0.05f, 0f);
@@ -62,6 +66,13 @@ public class EggGrenade : MonoBehaviour
     }
 
     private void Explode(Vector3 point)
+    {
+        if (!harmless) Hurt(point);
+        Show(point);
+        Destroy(gameObject);
+    }
+
+    private void Hurt(Vector3 point)
     {
         float total = 0f;
         bool killed = false;
@@ -73,7 +84,10 @@ public class EggGrenade : MonoBehaviour
             killed |= target.Health.TakeDamage(damage, target.Point, away);
         }
         if (owner != null && total > 0f) owner.ReportHit(total, killed);
+    }
 
+    private void Show(Vector3 point)
+    {
         AbilityEffects effects = data.effects;
         effects.Burst(point, Vector3.up, Shell, 45, 9f, 0.12f, 0.7f, 1.6f, 75f);
         effects.Burst(point, Vector3.up, Yolk, 60, 7f, 0.2f, 0.6f, 1.2f, 80f);
@@ -83,6 +97,5 @@ public class EggGrenade : MonoBehaviour
             effects.Splat(wall.point, wall.normal, Yolk, 1.6f, 12f);
         effects.Play(data.explosion, point, 1f, 45f);
         AnimalNpc.ScareAround(point, 25f);
-        Destroy(gameObject);
     }
 }

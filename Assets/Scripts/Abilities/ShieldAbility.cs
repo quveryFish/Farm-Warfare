@@ -11,7 +11,13 @@ public class ShieldAbility : Ability
     public override void Begin(Pl_ability user)
     {
         user.Health.Absorb = absorb;
-        ShieldBubble.Show(user, bubble, size, duration);
+        ShieldBubble.Show(user.transform, user.Health, bubble, size, duration);
+    }
+
+    public override void ShowActive(RemoteBody body, bool active)
+    {
+        body.Health.Absorb = active ? absorb : 0f;
+        if (active) ShieldBubble.Show(body.transform, body.Health, bubble, size, duration);
     }
 
     public override void End(Pl_ability user)

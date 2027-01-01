@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
+
 using UnityEngine.UIElements;
 
 // Пауза в грі (Esc): продовжити, налаштування, вийти в головне меню.
@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 public class PauseMenu : MonoBehaviour
 {
     [SerializeField] private Pl_cameraMove look;
-    [SerializeField] private string menuScene = "MainMenu";
+
 
     private VisualElement screen;
     private VisualElement settings;
@@ -23,7 +23,7 @@ public class PauseMenu : MonoBehaviour
         new SettingsPanel(settings);
         root.Q<Button>("continueButton").clicked += () => SetOpen(false);
         root.Q<Button>("settingsButton").clicked += () => settings.ToggleInClassList("hidden");
-        root.Q<Button>("menuButton").clicked += () => SceneManager.LoadScene(menuScene);
+        root.Q<Button>("menuButton").clicked += () => Online.Leave();
     }
 
     private void Update()

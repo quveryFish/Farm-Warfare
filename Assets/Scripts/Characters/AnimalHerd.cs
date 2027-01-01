@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Розставляє по карті звичайних тварин, серед яких ховаються гравці.
@@ -10,15 +11,22 @@ public class AnimalHerd : MonoBehaviour
     [Tooltip("Розмір ділянки по x і z")]
     [SerializeField] private Vector2 area = new Vector2(56f, 56f);
 
+    private readonly List<AnimalNpc> animals = new List<AnimalNpc>();
+
+    // Порядок однаковий у всіх гравців: за номером тварин розрізняють у мережевій грі
+    public IReadOnlyList<AnimalNpc> Animals => animals;
+
     private void Start()
     {
         foreach (CharacterData character in catalog.characters)
         for (int i = 0; i < perKind; i++)
         {
-            if (!FindPlace(out Vector3 place)) continue;
+            if (!FindPlace(out Vector3 place)) place = transform.position;
             AnimalModel animal = Instantiate(character.animal, place, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), transform);
             // Здоров'я таке саме, як у гравця, інакше його видали б числа шкоди
-            animal.gameObject.AddComponent<AnimalNpc>().Begin(this, character.maxHealth);
+            AnimalNpc npc = animal.gameObject.AddComponent<AnimalNpc>();
+            npc.Begin(this, character, animals.Count);
+            animals.Add(npc);
         }
     }
 

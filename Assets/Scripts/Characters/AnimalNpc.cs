@@ -30,10 +30,28 @@ public class AnimalNpc : MonoBehaviour, IAffected
     private float blindTimer;
     private Vector3 push;
 
-    public void Begin(AnimalHerd owner, float maxHealth)
+    // У чужій мережевій грі тварина лише повторює те, що робить у того, хто гру створив
+    private NetHerd remote;
+    private AbilityEffects effects;
+    private int number;
+    private byte voice;
+    private bool shown;
+    private bool wasStunned;
+    private float starsUntil;
+
+    public void Begin(AnimalHerd owner, CharacterData character, int index)
     {
         herd = owner;
-        health.SetMax(maxHealth);
+        number = index;
+        effects = character.ability.effects;
+        health.SetMax(character.maxHealth);
+        if (Online.IsGuest)
+        {
+            remote = owner.GetComponent<NetHerd>();
+            health.Forward = (damage, point, direction) => remote.SendHit(number, damage, point, direction);
+            rb.interpolation = RigidbodyInterpolation.None;
+            return;
+        }
         SetState(State.Idle, Random.Range(0f, 3f));
         voiceTimer = Random.Range(3f, 25f);
     }
@@ -68,8 +86,53 @@ public class AnimalNpc : MonoBehaviour, IAffected
         health.Died -= OnDied;
     }
 
+    public AnimalState Read()
+    {
+        var result = new AnimalState
+        {
+            X = rb.position.x, Z = rb.position.z, Heading = rb.rotation.eulerAngles.y, Speed = speed, Voice = (byte)model.Said
+        };
+        if (model.Eating) result.Flags |= AnimalFlags.Eating;
+        if (model.Lying) result.Flags |= AnimalFlags.Lying;
+        if (health.IsDead) result.Flags |= AnimalFlags.Dead;
+        if (stunTimer > RemoteBody.StarsFrom) result.Flags |= AnimalFlags.Stunned;
+        return result;
+    }
+
+    public void Show(AnimalState from, AnimalState to, float t)
+    {
+        AnimalState now = t < 0.5f ? from : to;
+        var place = new Vector3(from.X, 0f, from.Z);
+        var next = new Vector3(to.X, 0f, to.Z);
+        // Після переродження тварина вже в іншому місці карти
+        place = (next - place).sqrMagnitude > 9f ? new Vector3(now.X, 0f, now.Z) : Vector3.Lerp(place, next, t);
+        place.y = herd.GroundHeight(place);
+        transform.SetPositionAndRotation(place, Quaternion.Euler(0f, Mathf.LerpAngle(from.Heading, to.Heading, t), 0f));
+
+        model.Speed = Mathf.Lerp(from.Speed, to.Speed, t);
+        model.Eating = now.Has(AnimalFlags.Eating);
+        model.Lying = now.Has(AnimalFlags.Lying);
+        if (shown && voice != now.Voice) model.Say();
+        voice = now.Voice;
+
+        bool dead = now.Has(AnimalFlags.Dead);
+        if (dead != model.Dead)
+        {
+            model.Dead = dead;
+            model.SetSolid(!dead);
+            health.Show(dead ? 0f : health.Max);
+        }
+
+        bool stunned = now.Has(AnimalFlags.Stunned);
+        // Хто оглушив сам, той уже бачить зірочки
+        if (shown && stunned && !wasStunned && Time.time > starsUntil) effects.Stars(health, 1.8f);
+        wasStunned = stunned;
+        shown = true;
+    }
+
     private void FixedUpdate()
     {
+        if (remote != null) return;
         float dt = Time.fixedDeltaTime;
         if (health.IsDead)
         {
@@ -181,18 +244,27 @@ public class AnimalNpc : MonoBehaviour, IAffected
     public void Stun(float seconds)
     {
         if (health.IsDead) return;
+        if (remote != null)
+        {
+            starsUntil = Time.time + seconds + 0.5f;
+            remote.SendStun(number, seconds);
+            return;
+        }
         stunTimer = Mathf.Max(stunTimer, seconds);
         SetState(State.Idle, 0.2f);
     }
 
     public void Blind(float seconds)
     {
-        if (!health.IsDead) blindTimer = Mathf.Max(blindTimer, seconds);
+        if (health.IsDead) return;
+        if (remote != null) remote.SendBlind(number, seconds);
+        else blindTimer = Mathf.Max(blindTimer, seconds);
     }
 
     public void Push(Vector3 velocity)
     {
-        push = new Vector3(velocity.x, 0f, velocity.z);
+        if (remote != null) remote.SendPush(number, velocity);
+        else push = new Vector3(velocity.x, 0f, velocity.z);
     }
 
     // Відлітає від поштовху, поки не загальмує або не вріжеться
@@ -212,7 +284,7 @@ public class AnimalNpc : MonoBehaviour, IAffected
 
     private void Flee(Vector3 from)
     {
-        if (health.IsDead || stunTimer > 0f) return;
+        if (remote != null || health.IsDead || stunTimer > 0f) return;
         TryWalk(model.runSpeed, Random.Range(2f, 4f), rb.position - from);
     }
 

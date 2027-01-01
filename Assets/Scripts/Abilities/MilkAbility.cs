@@ -13,8 +13,7 @@ public class MilkAbility : Ability
     {
         Ray aim = user.Aim();
         user.MarkAttack();
-        effects.Burst(aim.origin, aim.direction, Color.white, 170, 17f, 0.2f, 0.75f, 1f, angle * 0.8f);
-        effects.Burst(aim.origin, aim.direction, Color.white, 60, 11f, 0.34f, 0.6f, 1f, angle * 0.6f);
+        ShowSplash(aim);
 
         foreach (Blast.Target target in Blast.Find(aim.origin, range, user.Health))
         {
@@ -23,6 +22,14 @@ public class MilkAbility : Ability
             affected.Blind(blindTime);
             effects.Burst(target.Point, -aim.direction, Color.white, 30, 3f, 0.16f, 0.6f, 1f, 70f);
         }
+    }
+
+    public override void ShowUse(RemoteBody body, Ray aim) => ShowSplash(aim);
+
+    private void ShowSplash(Ray aim)
+    {
+        effects.Burst(aim.origin, aim.direction, Color.white, 170, 17f, 0.2f, 0.75f, 1f, angle * 0.8f);
+        effects.Burst(aim.origin, aim.direction, Color.white, 60, 11f, 0.34f, 0.6f, 1f, angle * 0.6f);
 
         // Плями на стінах і землі
         Quaternion turn = Quaternion.LookRotation(aim.direction);

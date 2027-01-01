@@ -88,6 +88,19 @@ public class CharacterModel : MonoBehaviour
     // Місце на огорожі, куди спирається ліва рука, у світі
     public Vector3 VaultHand { get; set; }
 
+    public Transform Head => head;
+    public Vector3 Muzzle => weapon != null ? weapon.Muzzle.position : grip.position;
+
+    // Ривок зброї від пострілу назад або випад ножем уперед, у метрах
+    private float jolt;
+    private float joltTime;
+
+    public void Jolt(float reach)
+    {
+        jolt = reach;
+        joltTime = 1f;
+    }
+
     private void Awake()
     {
         armLength = Vector3.Distance(upperArmR.localPosition, lowerArmR.localPosition);
@@ -138,6 +151,8 @@ public class CharacterModel : MonoBehaviour
         upperArmL.localPosition = Vector3.Scale(shoulderL, squat);
         PoseHead(time);
         PoseGrip(time, squat);
+        joltTime = Mathf.MoveTowards(joltTime, 0f, dt * 4f);
+        grip.localPosition += grip.localRotation * Vector3.forward * (jolt * Mathf.Sin(joltTime * Mathf.PI));
         tail.localRotation = Quaternion.Euler(0f, Mathf.Sin(time * 3.2f) * 14f, 0f);
 
         for (int i = 0; i < legs.Length; i++) PoseLeg(legs[i], i, squat);

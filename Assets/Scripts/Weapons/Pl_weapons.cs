@@ -12,8 +12,8 @@ public class Pl_weapons : MonoBehaviour
     // Натискання трохи раніше, ніж зброя готова, не губиться
     private const float AttackBufferTime = 0.12f;
     // На якій відстані постріл лякає тварин
-    private const float ShotScareRadius = 22f;
-    private const float SuppressedScareRadius = 6f;
+    public const float ShotScareRadius = 22f;
+    public const float SuppressedScareRadius = 6f;
 
     // Набої пам'ятаються окремо для кожної зброї
     private class Slot
@@ -74,6 +74,9 @@ public class Pl_weapons : MonoBehaviour
 
     // Шкода, чи в голову, чи вбив
     public event Action<float, bool, bool> HitLanded;
+
+    // Постріл або удар: куди прилетіла кожна куля. За цим його показують інші гравці
+    public event Action<Vector3[]> Fired;
 
     // Поточний розкид у градусах, його ж показує приціл
     public float Spread
@@ -338,6 +341,7 @@ public class Pl_weapons : MonoBehaviour
         float totalDamage = 0f;
         bool anyHead = false;
         bool killed = false;
+        var ends = new Vector3[data.pellets];
 
         for (int i = 0; i < data.pellets; i++)
         {
@@ -346,10 +350,12 @@ public class Pl_weapons : MonoBehaviour
 
             if (!CastRay(eye.position, direction, data.range, out RaycastHit hit))
             {
-                if (!data.suppressed) effects.ShowTracer(muzzle, eye.position + direction * data.range);
+                ends[i] = eye.position + direction * data.range;
+                if (!data.suppressed) effects.ShowTracer(muzzle, ends[i]);
                 continue;
             }
 
+            ends[i] = hit.point;
             if (!data.suppressed) effects.ShowTracer(muzzle, hit.point);
             float distance = Vector3.Distance(eye.position, hit.point);
             if (!ApplyDamage(hit, direction, data.DamageAt(distance), ref totalDamage, ref anyHead, ref killed))
@@ -358,6 +364,7 @@ public class Pl_weapons : MonoBehaviour
 
         if (totalDamage > 0f) HitLanded?.Invoke(totalDamage, anyHead, killed);
 
+        Fired?.Invoke(ends);
         if (!throughScope && !data.suppressed) effects.ShowFlash(muzzle);
         view.Kick();
         float control = Mathf.Lerp(1f, 0.75f, AimProgress);
@@ -374,8 +381,13 @@ public class Pl_weapons : MonoBehaviour
 
         // Спершу точний промінь, а якщо не влучив - товща сфера, щоб ніж не був надто вибагливим
         if (!CastRay(eye.position, eye.forward, data.range, out RaycastHit hit)
-            && !CastSphere(eye.position, eye.forward, data.range - KnifeRadius, out hit)) return;
+            && !CastSphere(eye.position, eye.forward, data.range - KnifeRadius, out hit))
+        {
+            Fired?.Invoke(Array.Empty<Vector3>());
+            return;
+        }
 
+        Fired?.Invoke(new[] { hit.point });
         float totalDamage = 0f;
         bool head = false;
         bool killed = false;

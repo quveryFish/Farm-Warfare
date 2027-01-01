@@ -35,6 +35,7 @@ public class Pl_life : MonoBehaviour
     private float timer;
     private float cameraFrom;
 
+    public Pl_cameraMove Look => look;
     public bool IsDead => health.IsDead;
     public bool IsArmed => !IsDead && disguise.IsArmed;
     // Чи може його помітити ворог
@@ -102,15 +103,20 @@ public class Pl_life : MonoBehaviour
     {
         look.Follow = null;
         rb.isKinematic = false;
-        Vector3 place = move.SpawnPosition;
-        if (herd != null && herd.FindPlace(out Vector3 free)) place = free + Vector3.down * move.FeetHeight;
-        move.Respawn(place);
+        MoveToFreePlace();
         SetControl(true);
 
         weapons.Refill();
         ability.Refill();
         health.Restore();
         disguise.Revive();
+    }
+
+    public void MoveToFreePlace()
+    {
+        Vector3 place = move.SpawnPosition;
+        if (herd != null && herd.FindPlace(out Vector3 free)) place = free + Vector3.down * move.FeetHeight;
+        move.Respawn(place);
     }
 
     private void SetControl(bool value)

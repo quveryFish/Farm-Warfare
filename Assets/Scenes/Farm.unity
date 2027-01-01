@@ -23797,6 +23797,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1200261017}
   - component: {fileID: 1200261016}
+  - component: {fileID: 1200261018}
+  - component: {fileID: 1200261019}
   m_Layer: 0
   m_Name: AnimalHerd
   m_TagString: Untagged
@@ -23834,6 +23836,46 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1200261018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1200261015}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 1867557265
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!114 &1200261019
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1200261015}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 338761eb19185354faa0383cee431d7a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NetHerd
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1001 &1218309879
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -27521,7 +27563,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PauseMenu
   look: {fileID: 330585548}
-  menuScene: MainMenu
 --- !u!114 &1422238844
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -16,6 +16,9 @@ public class Health : MonoBehaviour
     public Vector3 HitPoint { get; private set; }
     public Vector3 HitDirection { get; private set; }
 
+    // Чужим здоров'ям керує інший комп'ютер: влучання лише пересилаємо туди
+    public Action<float, Vector3, Vector3> Forward { get; set; }
+
     public event Action<float> Damaged;
     public event Action Died;
 
@@ -34,6 +37,12 @@ public class Health : MonoBehaviour
     // Повертає true, якщо саме цей удар вбив
     public bool TakeDamage(float amount, Vector3 point, Vector3 direction)
     {
+        if (Forward != null)
+        {
+            if (!IsDead) Forward(amount, point, direction);
+            return false;
+        }
+
         amount *= 1f - Absorb;
         if (IsDead || amount <= 0f) return false;
 
@@ -45,6 +54,14 @@ public class Health : MonoBehaviour
 
         Died?.Invoke();
         return true;
+    }
+
+    // Показує здоров'я, яке порахував інший комп'ютер
+    public void Show(float value)
+    {
+        float lost = Current - value;
+        Current = value;
+        if (lost > 0.1f && !IsDead) Damaged?.Invoke(lost);
     }
 
     public void Restore()

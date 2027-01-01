@@ -48,6 +48,10 @@ public class Pl_disguise : MonoBehaviour
 
     public bool IsAnimal => form == Form.Animal;
     public bool IsArmed => form == Form.Armed;
+    public AnimalModel Animal => animal;
+    public int HeldSlot => heldSlot;
+    // 0 - тварина, 1 - озброєний, між ними перетворення
+    public float Rise => form == Form.Animal ? 0f : form == Form.Armed ? 1f : Mathf.Clamp01(form == Form.Rising ? progress : 1f - progress);
     // На якій висоті морда тварини, звідти вилітають її здібності
     public float MouthHeight => animal.cameraHeight * 0.75f;
     // Скільки ще чекати, перш ніж знову стати твариною
@@ -259,17 +263,20 @@ public class Pl_disguise : MonoBehaviour
     private void ShowTransition(float t)
     {
         t = Mathf.Clamp01(t);
-        const float swap = 0.45f;
-        float rear = Mathf.SmoothStep(0f, 1f, t / swap);
-        float rise = Mathf.SmoothStep(0f, 1f, (t - swap) / (0.75f - swap));
+        PoseTransition(animal, standing, t);
         float zoom = Mathf.SmoothStep(0f, 1f, (t - 0.55f) / 0.45f);
-
-        animal.gameObject.SetActive(t < swap);
-        animal.Rear = rear;
-        standing.gameObject.SetActive(t >= swap);
         // Поблизу очей модель лише заважала б
         standingFilter.enabled = zoom >= 0.6f;
-        standing.transform.localScale = Vector3.one * Mathf.Lerp(0.65f, 1f, rise);
         look.SetThirdPerson(1f - zoom, animal.cameraHeight, animal.cameraDistance);
+    }
+
+    // Самі моделі без камери: так само перетворюються й інші гравці в мережевій грі
+    public static void PoseTransition(AnimalModel animal, CharacterModel standing, float t)
+    {
+        const float swap = 0.45f;
+        animal.gameObject.SetActive(t < swap);
+        animal.Rear = Mathf.SmoothStep(0f, 1f, t / swap);
+        standing.gameObject.SetActive(t >= swap);
+        standing.transform.localScale = Vector3.one * Mathf.Lerp(0.65f, 1f, Mathf.SmoothStep(0f, 1f, (t - swap) / (0.75f - swap)));
     }
 }

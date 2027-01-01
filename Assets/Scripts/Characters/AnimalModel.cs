@@ -56,6 +56,9 @@ public class AnimalModel : MonoBehaviour
     // Від 0 до 1: стає на задні лапи перед перетворенням
     public float Rear { get; set; }
 
+    // Скільки разів подала голос. За цим числом його повторюють у мережевій грі
+    public int Said { get; private set; }
+
     private bool IsBird => wings.Length > 0;
 
     private void Awake()
@@ -74,6 +77,7 @@ public class AnimalModel : MonoBehaviour
         voice.pitch = Random.Range(0.93f, 1.07f);
         voice.Play();
         sayTimer = 0.6f;
+        Said++;
     }
 
     // Колайдери, в які влучають кулі. Гравцеві вони не потрібні, у нього своя капсула

@@ -15,12 +15,12 @@ public class ShieldBubble : MonoBehaviour
     private float age;
     private float flash;
 
-    public static void Show(Pl_ability user, Material material, float size, float time)
+    public static void Show(Transform parent, Health owner, Material material, float size, float time)
     {
         GameObject sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         sphere.name = "Shield";
         DestroyImmediate(sphere.GetComponent<Collider>());
-        sphere.transform.SetParent(user.transform, false);
+        sphere.transform.SetParent(parent, false);
         sphere.transform.localScale = Vector3.zero;
         var bubble = sphere.AddComponent<ShieldBubble>();
         bubble.shape = sphere.GetComponent<Renderer>();
@@ -30,7 +30,7 @@ public class ShieldBubble : MonoBehaviour
         bubble.block = new MaterialPropertyBlock();
         bubble.size = size;
         bubble.left = time;
-        bubble.health = user.Health;
+        bubble.health = owner;
         bubble.health.Damaged += bubble.OnDamaged;
     }
 

@@ -7,8 +7,9 @@ using Cursor = UnityEngine.Cursor;
 [RequireComponent(typeof(UIDocument))]
 public class MainMenu : MonoBehaviour
 {
-    private static readonly string[] PageNames = { "character", "weapon", "settings" };
+    private static readonly string[] PageNames = { "character", "weapon", "settings", "online" };
     private const int WeaponPageIndex = 1;
+    private const int OnlinePageIndex = 3;
 
     [SerializeField] private GameCatalog catalog;
     [SerializeField] private MenuStage stage;
@@ -30,6 +31,7 @@ public class MainMenu : MonoBehaviour
         weaponPage = new WeaponPage(root.Q("weaponPage"), catalog,
             weapon => stage.ShowWeapon(weapon, PlayerChoice.Mods(weapon)));
         new SettingsPanel(root.Q("settingsPage"));
+        new OnlinePage(root.Q("onlinePage"), root.Q("loading"));
 
         for (int i = 0; i < PageNames.Length; i++)
         {
@@ -51,7 +53,8 @@ public class MainMenu : MonoBehaviour
             if (area.HasPointerCapture(moved.pointerId)) stage.Turn(-moved.deltaPosition.x * 0.4f, page == WeaponPageIndex);
         });
 
-        OpenPage(0);
+        // Після розриву зв'язку одразу видно, що сталося
+        OpenPage(string.IsNullOrEmpty(Online.Notice) ? 0 : OnlinePageIndex);
     }
 
     private void OpenPage(int index)

@@ -17,6 +17,11 @@ public class EggAbility : Ability
     {
         Ray aim = user.Aim();
         user.MarkAttack();
-        EggGrenade.Launch(this, user, aim.origin, aim.direction * speed + Vector3.up * lift);
+        EggGrenade.Launch(this, user, user.Body, aim.origin, Velocity(aim));
     }
+
+    // Без власника яйце нікому не шкодить: шкоду вже порахував той, хто кинув
+    public override void ShowUse(RemoteBody body, Ray aim) => EggGrenade.Launch(this, null, body.Body, aim.origin, Velocity(aim));
+
+    private Vector3 Velocity(Ray aim) => aim.direction * speed + Vector3.up * lift;
 }
