@@ -1,0 +1,342 @@
+// ТИМЧАСОВИЙ файл: знімає кадри для трейлера. Не комітити.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using Unity.Collections;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+
+[DefaultExecutionOrder(-200)]
+public class TrailerDirector : MonoBehaviour
+{
+    private const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+    private const int Fps = 60;
+    private const float Warm = 2f;
+    private string outDir; private string[] names; private int width, height, scale;
+    private GameCatalog catalog; private AnimalHerd herd; private RemoteBody bodyPrefab; private NetPlayer owner;
+    private Pl_life life; private Pl_weapons guns; private Camera eye, cine, cam; private Keyboard keys; private Mouse mouse;
+    private readonly List<Actor> actors = new List<Actor>(); private readonly List<(float t, Action a)> events = new List<(float, Action)>();
+    private Action<float> frame; private float clock, duration, shake; private bool running, fp; private float fpYaw, fpPitch;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void Boot()
+    {
+        string[] a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-trailer"); if (i < 0) return;
+        var go = new GameObject("Trailer"); DontDestroyOnLoad(go); var d = go.AddComponent<TrailerDirector>();
+        d.outDir = a[i + 1]; d.names = a[i + 2].Split(','); d.width = int.Parse(a[i + 3]); d.scale = int.Parse(a[i + 4]); d.height = a.Length > i + 5 && int.TryParse(a[i + 5], out int tall) ? tall : d.width * 9 / 16;
+    }
+
+    private static object Get(object o, string f) => o.GetType().GetField(f, Any).GetValue(o);
+    private static void Set(object o, string f, object v) => o.GetType().GetField(f, Any).SetValue(o, v);
+    private void Say(string s) => File.AppendAllText(Path.Combine(outDir, "log_" + names[0] + ".txt"), s + "\n");
+
+    private IEnumerator Start()
+    {
+        Application.runInBackground = true;
+        Application.logMessageReceived += (m, s, t) => { if (t == LogType.Exception || t == LogType.Error) Say("LOG " + m.Replace("\n", " ") + " @ " + s.Replace("\n", " | ")); };
+        InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+        TouchInput.Enabled = true;
+        keys = InputSystem.AddDevice<Keyboard>("BotKeys"); mouse = InputSystem.AddDevice<Mouse>("BotMouse");
+        yield return null; yield return null;
+        catalog = Resources.FindObjectsOfTypeAll<GameCatalog>().First();
+        foreach (string n in names) yield return Film(n);
+        Say("ALL DONE"); Application.Quit();
+    }
+
+    public class Actor
+    {
+        public TrailerDirector d; public RemoteBody body; public PlayerState st; public Loadout lo; public Vector3 pos, vel; public float y, vy, hp = 15f, rise = -1f; public bool dead, air; public WeaponData gun; public Actor aimAt; public float nextShot = 1e9f, rate; public Vector3 push = Vector3.zero;
+        public Vector3 Chest => body.transform.position + Vector3.up * 0.1f;
+        public Vector3 Head => ((CharacterModel)Get(body, "standing")).Head.position;
+        public void Look(Vector3 p) { Vector3 v = p - (pos + Vector3.up * (d.Ground(pos) + 1.45f)); st.Yaw = st.Heading = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; st.Pitch = -Mathf.Atan2(v.y, new Vector2(v.x, v.z).magnitude) * Mathf.Rad2Deg; }
+        public void Tick(float dt, bool first = false)
+        {
+            if (!dead) { if (d.clock >= -0.25f) pos += vel * dt; if (air) { vy -= 20f * dt; y += vy * dt; if (y <= 0f) { y = 0f; air = false; } } if (aimAt != null && !aimAt.dead) Look(aimAt.Chest); if (rise >= 0f) { st.Rise = Mathf.MoveTowards(st.Rise, 1f, dt / 0.5f); } }
+            st.Position = new Vector3(pos.x, d.Ground(pos) + 1f + y, pos.z); st.Velocity = vel; st.Up = st.Ground = Vector3.up; st.Health = body.Health.Max; st.Life = 1;
+            st.Flags = (st.Flags & ~(PlayerFlags.Airborne | PlayerFlags.Dead)) | (air ? PlayerFlags.Airborne : 0) | (dead ? PlayerFlags.Dead : 0);
+            body.Show(st, lo);
+            if (!dead && d.clock >= nextShot) { nextShot = d.clock + rate; Shoot(aimAt != null ? aimAt.Chest : pos + Quaternion.Euler(st.Pitch, st.Yaw, 0) * Vector3.forward * 20f + Vector3.up * 1.4f); }
+        }
+        public void Jump(float v) { vy = v; y = 0.01f; air = true; }
+        public void Shoot(Vector3 target)
+        {
+            Vector3 from = ((CharacterModel)Get(body, "standing")).Muzzle; Vector3 dir = (target - from).normalized;
+            if (gun.projectile != null) { body.Fire(st.Slot, new[] { from, dir * gun.projectileSpeed }); return; }
+            int n = Mathf.Max(1, gun.pellets); var ends = new Vector3[n];
+            for (int i = 0; i < n; i++) { Vector3 v = Quaternion.Euler(UnityEngine.Random.Range(-1f, 1f) * (n > 1 ? 3f : 1.2f), UnityEngine.Random.Range(-1f, 1f) * (n > 1 ? 3f : 1.2f), 0f) * dir; ends[i] = Physics.Raycast(from + v * 0.3f, v, out RaycastHit h, 70f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? h.point : from + v * 70f; }
+            body.Fire(st.Slot, ends);
+        }
+        public void Die(Vector3 velocity, Vector3 direction) { if (dead) return; body.Die(1, velocity, Chest, direction); dead = true; }
+        public void Flag(PlayerFlags f, bool on) { if (on) st.Flags |= f; else st.Flags &= ~f; }
+        public void Use(Vector3 dir) => body.UseAbility(new Ray(body.transform.position + Vector3.up * 0.5f + dir.normalized * 0.5f, dir.normalized));
+    }
+
+    private float Ground(Vector3 p) => herd.GroundHeight(p);
+    private Vector3 P(float x, float z, float h) => new Vector3(x, Ground(new Vector3(x, 0, z)) + h, z);
+
+    private Actor Put(string who, float x, float z, float yaw, string weapon = "AssaultRifle", bool armed = true)
+    {
+        var a = new Actor { d = this, pos = new Vector3(x, 0, z), gun = catalog.weapons.First(w => w.name == weapon) };
+        object lo = new Loadout { Name = who, Life = 1 }; Type t = typeof(Loadout);
+        t.GetField("character", Any).SetValue(lo, (byte)Array.FindIndex(catalog.characters, c => c.name == who));
+        t.GetField("weapons", Any).SetValue(lo, (uint)Array.IndexOf(catalog.weapons, a.gun) << (int)a.gun.Slot * 8); t.GetField("ready", Any).SetValue(lo, true);
+        a.lo = (Loadout)lo; a.body = Instantiate(bodyPrefab, P(x, z, 1f), Quaternion.identity); a.body.Begin(owner, catalog);
+        a.body.Health.Forward = (dmg, point, dir) => { a.hp -= dmg; if (a.hp <= 0f) a.Die(a.vel + a.push, dir); };
+        a.st = new PlayerState { Yaw = yaw, Heading = yaw, Slot = (byte)a.gun.Slot, Rise = armed ? 1f : 0f, Aim = 0f, Emote = Emote.None };
+        a.Tick(0f); actors.Add(a); return a;
+    }
+
+    private void Clear(float x, float z, float r)
+    {
+        int i = 0; foreach (AnimalNpc n in herd.Animals) { Vector3 v = n.transform.position; if (new Vector2(v.x - x, v.z - z).magnitude > r) continue; Vector3 p = P(-24f + i++ % 8 * 2.4f, -24f - i / 8 * 2f, 0f); n.transform.position = p; n.GetComponent<Rigidbody>().position = p; }
+    }
+
+    private void At(float t, Action a) => events.Add((t, a));
+    private void View(Vector3 from, Vector3 to, float fov) { float s = Mathf.Max(shake, 0f); Vector3 j = new Vector3(Mathf.PerlinNoise(clock * 1.1f, 3f) - .5f, Mathf.PerlinNoise(5f, clock * 1.3f) - .5f, 0) * 0.05f + UnityEngine.Random.insideUnitSphere * s * 0.12f; cam.transform.position = from + j; cam.transform.LookAt(to + j * 0.5f); cam.fieldOfView = fov; }
+    private static float S(float a, float b, float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, t));
+
+    private void Update()
+    {
+        if (!running) return;
+        clock += Time.deltaTime; shake = Mathf.MoveTowards(shake, 0f, Time.deltaTime * 2.2f);
+        for (int i = 0; i < events.Count; i++) if (events[i].t <= clock) { Action a = events[i].a; events.RemoveAt(i--); a(); }
+        foreach (Actor a in actors) a.Tick(Time.deltaTime);
+        frame?.Invoke(clock);
+        if (fp) { typeof(Pl_cameraMove).GetProperty("Yaw").SetValue(life.Look, Mathf.Repeat(fpYaw, 360f)); Set(life.Look, "pitch", fpPitch); Cursor.lockState = CursorLockMode.Locked; }
+    }
+    private void LateUpdate() { if (running && !fp) frame?.Invoke(clock); }
+
+    private void Press(bool l, bool r) => InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left, l).WithButton(MouseButton.Right, r));
+
+    private void First(string weapon, float x, float z, float yaw, float pitch)
+    {
+        fp = true; Set(life.Look, "normalFov", height > width ? 74f : 54f); cam = eye; fpYaw = yaw; fpPitch = pitch; cine.enabled = false; eye.enabled = true; eye.GetComponent<AudioListener>().enabled = true; cine.GetComponent<AudioListener>().enabled = false;
+        WeaponData data = catalog.weapons.First(w => w.name == weapon); PlayerChoice.SetWeapon(data); guns.LoadChoice();
+        Pl_move move = life.GetComponent<Pl_move>(); move.Respawn(P(x, z, 0f) + Vector3.down * move.FeetHeight);
+        Key k = Key.Digit1 + (int)data.Slot;
+        At(-1.9f, () => InputSystem.QueueStateEvent(keys, new KeyboardState(k))); At(-1.8f, () => InputSystem.QueueStateEvent(keys, new KeyboardState()));
+    }
+
+    private IEnumerator Film(string name)
+    {
+        float real = Time.realtimeSinceStartup; running = fp = false; events.Clear(); actors.Clear(); shake = 0f; frame = null; InputSystem.QueueStateEvent(keys, new KeyboardState()); Press(false, false);
+        string who = name.StartsWith("fp") ? new Dictionary<string, string> { ["fp_rifle"] = "Fox", ["fp_bow"] = "Cat", ["fp_grenade"] = "Cow", ["fp_fork"] = "Pig", ["fp_pan"] = "Chicken", ["fp_lever"] = "Horse", ["fp_double"] = "Dog" }[name] : "Pig";
+        PlayerChoice.SetCharacter(catalog.characters.First(c => c.name == who));
+        UnityEngine.Random.InitState(name.Sum(c => c) * 7 + 3);
+        Time.timeScale = 1f; Time.fixedDeltaTime = 1f / 120f; Time.captureFramerate = Fps; SceneManager.LoadScene("Farm"); yield return null; yield return null; yield return null;
+        herd = FindFirstObjectByType<AnimalHerd>(); life = FindFirstObjectByType<Pl_life>(); guns = life.GetComponent<Pl_weapons>(); eye = life.Look.GetComponent<Camera>();
+        if (bodyPrefab == null) { var manager = Resources.Load<GameObject>("NetworkManager"); owner = manager.GetComponent<Unity.Netcode.NetworkManager>().NetworkConfig.PlayerPrefab.GetComponent<NetPlayer>(); bodyPrefab = (RemoteBody)Get(owner, "bodyPrefab"); }
+        var go = new GameObject("Cine"); cine = go.AddComponent<Camera>(); cine.CopyFrom(eye); go.AddComponent<AudioListener>(); var extra = cine.GetUniversalAdditionalCameraData(); extra.renderPostProcessing = true; extra.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; extra.renderShadows = true;
+        cine.nearClipPlane = 0.05f; cam = cine; eye.GetComponent<AudioListener>().enabled = false; eye.enabled = false;
+        // Музику емоцій замінить музика трейлера
+        var mute = EmoteSound.On(go.transform, true); mute.enabled = false; Set(mute, "shown", Emote.Wave);
+        var hide = life.GetComponent<Pl_move>(); hide.Respawn(P(38f, -38f, 0f) + Vector3.down * hide.FeetHeight);
+        foreach (MonoBehaviour hud in life.GetComponents<MonoBehaviour>()) if (hud.GetType().Name.EndsWith("Hud")) hud.enabled = false;
+        clock = -Warm; duration = Setup(name); running = true;
+        var big = new RenderTexture(width * scale, height * scale, 24); var small = new RenderTexture(width, height, 0); cam.targetTexture = big; var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+        string dir = Path.Combine(outDir, name); Directory.CreateDirectory(dir); var audio = new List<float>(); int shot = 0, total = Mathf.RoundToInt(duration * Fps); var jobs = new List<Task>();
+        int channels = AudioSettings.speakerMode == AudioSpeakerMode.Mono ? 1 : 2; AudioRenderer.Start();
+        while (shot < total)
+        {
+            yield return new WaitForEndOfFrame();
+            int count = AudioRenderer.GetSampleCountForCaptureFrame(); var buffer = new NativeArray<float>(count * channels, Allocator.Temp); AudioRenderer.Render(buffer);
+            if (clock >= -0.001f)
+            {
+                audio.AddRange(buffer); cam.Render(); Graphics.Blit(big, small); RenderTexture.active = small; tex.ReadPixels(new Rect(0, 0, width, height), 0, 0); RenderTexture.active = null;
+                byte[] raw = tex.GetRawTextureData(); string file = Path.Combine(dir, shot.ToString("D4") + ".jpg"); int w = width, h = height;
+                jobs.Add(Task.Run(() => File.WriteAllBytes(file, ImageConversion.EncodeArrayToJPG(raw, UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8_SRGB, (uint)w, (uint)h, 0, 95)))); if (jobs.Count > 8) { jobs[0].Wait(); jobs.RemoveAt(0); }
+                shot++;
+            }
+            buffer.Dispose();
+        }
+        AudioRenderer.Stop(); foreach (Task j in jobs) j.Wait(); running = false; cam.targetTexture = null; Destroy(big); Destroy(small); Destroy(tex);
+        var bytes = new byte[audio.Count * 4]; Buffer.BlockCopy(audio.ToArray(), 0, bytes, 0, bytes.Length); File.WriteAllBytes(Path.Combine(dir, "audio.f32"), bytes);
+        Say("shot " + name + " frames " + total + " rate " + AudioSettings.outputSampleRate + " ch " + channels + " samples " + audio.Count + " peak " + (audio.Count > 0 ? audio.Max().ToString("F2") : "-") + " in " + (Time.realtimeSinceStartup - real).ToString("F1") + " s");
+    }
+
+    private Actor Graze(string who, float x, float z, float yaw, bool eat, float speed = 0f) { Actor a = Put(who, x, z, yaw, "AssaultRifle", false); a.Flag(PlayerFlags.Eating, eat); a.vel = Quaternion.Euler(0, yaw, 0) * Vector3.forward * speed; return a; }
+    private Actor Gunner(string who, float x, float z, string gun, Actor target, float from, float rate) { Actor a = Put(who, x, z, 0, gun); a.aimAt = target; a.st.Aim = 1f; a.nextShot = from; a.rate = rate; return a; }
+    private void Boom(float r) { shake = r; }
+
+    private float Setup(string name)
+    {
+        switch (name)
+        {
+            case "calm":
+                Clear(0, -3, 13);
+                Graze("Cow", -3.4f, -2.2f, 70, true); Graze("Sheep", 3.2f, -1.6f, 200, true); Graze("Pig", 1f, -4.2f, 300, true); Graze("Horse", -6.5f, 3.5f, 120, true); Graze("Chicken", 2.8f, -5.6f, 240, false, 0.5f); Graze("Duck", -1.6f, -5.4f, 60, false, 0.55f); Graze("Goat", 6f, 2.5f, 250, true); Graze("Goose", 5.4f, -3.4f, 280, false, 0.5f); Graze("Dog", -0.8f, 5.6f, 90, false, 1f);
+                frame = t => View(Vector3.Lerp(P(-1.4f, -10.6f, 2.5f), P(1f, -8.8f, 1.5f), S(-1f, 5f, t)), P(0.1f, 2f, 1.3f), 44);
+                return 4f;
+            case "close":
+                Clear(-1, -3, 13);
+                Graze("Sheep", 0.6f, -2.6f, 215, true); Graze("Pig", 3.4f, 0.6f, 120, true); Graze("Chicken", -2.6f, -4.1f, 88, false, 1.0f); Graze("Horse", -3.6f, 4f, 100, true); Graze("Rooster", 2.6f, -1f, 250, false, 0.3f);
+                frame = t => View(P(-1.5f + t * .12f, -6.2f, 0.75f), P(0.1f, -2.6f, 0.62f), 38);
+                return 3f;
+            case "reveal":
+            {
+                Clear(0, -3, 12);
+                Actor cow = Put("Cow", 0f, -3f, 168, "PumpShotgun", false); cow.Flag(PlayerFlags.Eating, true);
+                Graze("Chicken", -2f, -1.6f, 130, true); Graze("Sheep", 2.9f, 0.4f, 220, true); Graze("Duck", 1.9f, -2.2f, 200, true); Graze("Pig", -3.6f, 1.6f, 90, true);
+                At(1.1f, () => cow.Flag(PlayerFlags.Eating, false)); At(1.9f, () => cow.st.Voice++); At(3f, () => { cow.rise = 0f; cow.body.Health.Show(170); });
+                At(3.65f, () => { foreach (Actor a in actors) if (a != cow) { a.Flag(PlayerFlags.Eating, false); a.vel = (a.pos - cow.pos).normalized * 4.5f; a.st.Heading = Mathf.Atan2(a.vel.x, a.vel.z) * Mathf.Rad2Deg; a.st.Voice++; } });
+                At(4.9f, () => { cow.Shoot(cam.transform.position + Vector3.down * .25f); Boom(1f); });
+                frame = t => { cow.st.Aim = S(3.75f, 4.05f, t); if (t > 3.2f) cow.Look(cam.transform.position + Vector3.right * Mathf.Lerp(-3.2f, 0f, S(4.35f, 4.7f, t))); View(Vector3.Lerp(P(.9f, -6.3f, .85f), P(.6f, -5.5f, 1.4f), S(2.9f, 3.8f, t)), Vector3.Lerp(P(0, -3, .8f), P(-.15f, -3, 1.5f), S(2.9f, 3.6f, t)), Mathf.Lerp(38, 42, S(2.9f, 3.8f, t))); };
+                return 5f;
+            }
+            case "fight":
+            {
+                Clear(0, -2, 9);
+                Actor bull = Put("Bull", 3.1f, -2.7f, 270, "PumpShotgun"); Actor fox = Put("Fox", -4.6f, -4.3f, 90, "SMG"); fox.vel = new Vector3(5.4f, 0, .1f); fox.Flag(PlayerFlags.Sprinting, true);
+                Actor pig = Gunner("Pig", -2.7f, -2.3f, "LightMachineGun", bull, -.3f, .092f); Actor cock = Gunner("Rooster", 1.7f, -.4f, "AssaultRifle", pig, 0f, .11f); bull.aimAt = pig; bull.st.Aim = 1; bull.nextShot = .35f; bull.rate = .7f; Actor horse = Gunner("Horse", 4.7f, -.2f, "MarksmanRifle", fox, .2f, .5f);
+                At(.35f, () => cock.Jump(6.5f)); At(1.25f, () => { bull.Die(Vector3.zero, new Vector3(1, .2f, -.3f)); Boom(.3f); }); At(1.3f, () => pig.aimAt = cock); At(1.75f, () => cock.Die(new Vector3(1, 2, 0), new Vector3(1, 0, .4f)));
+                frame = t => View(Vector3.Lerp(P(-.7f, -8f, .95f), P(.9f, -7.6f, 1.15f), S(-.3f, 2.3f, t)), P(.3f, -1.5f, 1.4f), 44);
+                return 2f;
+            }
+            case "egg":
+            {
+                Clear(0, -4, 11);
+                Actor hen = Put("Chicken", 3f, -5.6f, 290, "Revolver"); Actor pig = Put("Pig", -2.4f, -3.4f, 110, "SMG"); Actor dog = Put("Dog", -3.4f, -2.1f, 110, "AssaultRifle"); Actor goat = Put("Goat", -1.7f, -1.9f, 130, "DoubleBarrel");
+                foreach (Actor a in new[] { pig, dog, goat }) { a.aimAt = hen; a.st.Aim = 1; a.rate = .13f; a.nextShot = a == goat ? .3f : .05f; } hen.Look(pig.Chest);
+                bool thrown = false, done = false; At(.35f, () => { hen.Use(pig.Chest - hen.Chest + Vector3.down * .35f); hen.Jump(3f); thrown = true; });
+                frame = t => { if (thrown && !done && t > .45f && FindFirstObjectByType<EggGrenade>() == null) { done = true; Boom(1f); foreach (Actor a in new[] { pig, dog, goat }) { Vector3 v = (a.pos - new Vector3(-1.7f, 0, -3.5f)).normalized; a.Die(v * 3.5f + Vector3.up * 5f, v); } } View(P(4.1f - t * .25f, -7.5f, 1.75f), P(-.3f, -3.5f, 1.15f), 46); };
+                return 2f;
+            }
+            case "milk":
+            {
+                Clear(0, -4, 10);
+                Actor cow = Put("Cow", 0, -2.6f, 180, "AssaultRifle"); At(.3f, () => { cow.Use(cam.transform.position - cow.Chest + Vector3.up * .1f); Boom(.5f); });
+                frame = t => View(P(.35f, -5.9f + t * .4f, 1.25f), P(0, -2.6f, 1.3f), 46); return 1f;
+            }
+            case "ball":
+            {
+                Clear(0, -4, 10);
+                Actor hog = Put("Hedgehog", -4.6f, -2.6f, 100, "Pistol"); hog.vel = new Vector3(8f, 0, -.5f); hog.Flag(PlayerFlags.AbilityActive, true); hog.hp = 1e9f;
+                Actor cat = Gunner("Cat", 1.1f, -3.1f, "MachinePistol", hog, -.2f, .07f); Actor duck = Gunner("Duck", 3.1f, -3f, "SMG", hog, -.1f, .09f);
+                frame = t => { foreach (Actor a in new[] { cat, duck }) if (!a.dead && hog.pos.x > a.pos.x - .7f) { a.Die(new Vector3(5, 5.5f, -1.5f), Vector3.right); Boom(.6f); } View(P(.3f + t, -6.6f, .65f), P(-.4f + t * 1.9f, -2.8f, 1f), 46); }; return 1.5f;
+            }
+            case "ram":
+            {
+                Clear(0, -4, 10);
+                Actor goat = Put("Goat", -6.6f, -3.4f, 90, "AssaultRifle"); goat.vel = new Vector3(11f, 0, 0); goat.Flag(PlayerFlags.Sprinting, true); Actor pig = Gunner("Pig", .8f, -3.3f, "Revolver", goat, -.1f, .28f); Actor sheep = Gunner("Sheep", 3.4f, -3.1f, "SMG", goat, 0f, .1f);
+                At(0f, () => goat.Use(Vector3.right));
+                frame = t => { foreach (Actor a in new[] { pig, sheep }) if (!a.dead && goat.pos.x > a.pos.x - 1f) { a.Die(new Vector3(8, 6, -2), Vector3.right); Boom(.8f); } View(P(1.6f, -7.2f, .9f), P(Mathf.Lerp(-1.2f, 2.6f, S(0, 1, t)), -3.2f, 1.2f), 46); }; return 1.5f;
+            }
+            case "chaos":
+            {
+                Clear(0, 0, 11);
+                string[] who = { "Pig", "Fox", "Horse", "Goose", "Turkey", "Skunk", "Mouse", "Bee" }; string[] g = { "LightMachineGun", "SMG", "AssaultRifle", "AutoShotgun", "BurstRifle", "MachinePistol", "Revolver", "AssaultRifle" }; float[] x = { -5.5f, -2.6f, 3.6f, 6.2f, 1.2f, -6.2f, 4.7f, -1f }, z = { -3.2f, -4.8f, -4.6f, -1.6f, -6f, 1.6f, 3.4f, 5.2f };
+                var l = new List<Actor>(); for (int i = 0; i < 8; i++) { Actor a = Put(who[i], x[i], z[i], 0, g[i]); a.st.Aim = 1; a.rate = g[i].Contains("Shot") ? .35f : g[i] == "Revolver" ? .4f : .11f; a.nextShot = -.4f + i * .06f; l.Add(a); }
+                int[] to = { 2, 3, 0, 4, 5, 6, 7, 1 }; for (int i = 0; i < 8; i++) l[i].aimAt = l[to[i]]; l[1].vel = new Vector3(2.5f, 0, -.6f); l[4].vel = new Vector3(-2f, 0, .3f); l[2].vel = new Vector3(0, 0, 1.8f); l[5].vel = new Vector3(1.5f, 0, -1f);
+                At(.4f, () => l[3].Jump(7)); At(.7f, () => l[6].Jump(6)); At(1f, () => { l[2].Die(Vector3.up * 2, Vector3.right); l[0].aimAt = l[3]; }); At(1.6f, () => l[5].Die(Vector3.up * 2, Vector3.left)); At(2.2f, () => { l[3].Die(Vector3.up * 3, Vector3.right); l[1].aimAt = l[4]; l[0].aimAt = l[4]; }); At(2.7f, () => { l[4].Die(Vector3.up * 2, Vector3.back); });
+                frame = t => { float a = Mathf.Lerp(-4, 38, S(-.5f, 3.4f, t)) * Mathf.Deg2Rad; View(new Vector3(Mathf.Sin(a) * 9.6f, Ground(Vector3.zero) + Mathf.Lerp(2.9f, 2f, S(0, 3, t)), -Mathf.Cos(a) * 9.6f), P(0, -.8f, 1f), 50); }; return 3f;
+            }
+            case "whale":
+            {
+                Clear(0, -3, 12);
+                Actor whale = Put("Whale", 0, -2.9f, 180, "LightMachineGun"); whale.hp = 1e9f; whale.vel = new Vector3(0, 0, -1.5f);
+                string[] who = { "Fox", "Pig", "Rooster", "Dog", "Goat", "Cat" }; float[] x = { -3.2f, -2f, 2.1f, 3.3f, 3.9f, -4f }, z = { -4.1f, -5.1f, -5f, -3.9f, -1.2f, -1f }; var l = new List<Actor>(); for (int i = 0; i < 6; i++) l.Add(Gunner(who[i], x[i], z[i], i % 2 == 0 ? "SMG" : "AssaultRifle", whale, -.6f + i * .05f, .12f));
+                At(.9f, () => whale.vel = Vector3.zero); At(2f, () => { whale.Jump(4.5f); }); At(2.45f, () => { whale.Use(Vector3.back); Boom(1.4f); }); At(2.52f, () => { Time.timeScale = .38f; Time.fixedDeltaTime = 1f / 240f; });
+                frame = t => { if (t > 2.45f) foreach (Actor a in l) { Vector3 v = a.pos - whale.pos; if (!a.dead && (t - 2.45f) * 22f > v.magnitude) a.Die(v.normalized * 9f + Vector3.up * 7.5f, v.normalized); } View(Vector3.Lerp(P(-1f, -8.9f, .55f), P(.5f, -9.5f, .95f), S(0, 3.2f, t)), P(0, -3.6f, 1.5f), 48); }; return 4f;
+            }
+            case "dance1": case "dance2": case "logo":
+            {
+                Clear(0, -3, 13); Emote e = name == "dance1" ? Emote.HipHop : name == "dance2" ? Emote.Chicken : Emote.Twist;
+                string[] who = name == "dance2" ? new[] { "Chicken", "Rooster", "Goose", "Duck", "Turkey" } : new[] { "Whale", "Pig", "Cow", "Fox", "Hedgehog", "Horse", "Sheep" }; float[] x = name == "dance2" ? new[] { 0f, -1.9f, 1.9f, -3.6f, 3.6f } : new[] { 0f, -1.9f, 1.9f, -3.5f, 3.5f, -5f, 5f }; float[] z = name == "dance2" ? new[] { -4.2f, -3.2f, -3.2f, -2.4f, -2.4f } : new[] { -1.8f, -3f, -3f, -2.4f, -2.4f, -1.2f, -1.2f };
+                for (int i = 0; i < who.Length; i++) { Actor a = Put(who[i], x[i], z[i], 180); a.st.Emote = e; }
+                if (name == "dance1") frame = t => View(P(Mathf.Lerp(-1.8f, 1.2f, S(-1, 3.6f, t)), -8f, 1f), P(0, -2.5f, 1.35f), 42);
+                else if (name == "dance2") frame = t => View(P(Mathf.Lerp(1.3f, -.7f, S(-1, 3.6f, t)), -7.9f, .7f), P(0, -3.4f, 1.15f), 38);
+                else frame = t => View(P(.2f, -9.4f - t * .2f, 1.5f), P(.1f, -2f, 2.25f), 46);
+                return name == "logo" ? 5f : 3f;
+            }
+            // --- Вертикальні сцени для Shorts ---
+            case "v_cow":
+            {
+                Clear(0, -3, 12); Actor cow = Put("Cow", 0f, -3f, 172, "PumpShotgun", false); cow.Flag(PlayerFlags.Eating, true);
+                Graze("Chicken", -1.3f, -1.4f, 130, true); Graze("Sheep", 1.5f, .2f, 220, true); Graze("Pig", -1.9f, 2.2f, 90, true);
+                At(.55f, () => cow.Flag(PlayerFlags.Eating, false)); At(.9f, () => cow.st.Voice++); At(2.1f, () => cow.rise = 0f);
+                At(2.8f, () => { foreach (Actor a in actors) if (a != cow) { a.Flag(PlayerFlags.Eating, false); a.vel = (a.pos - cow.pos).normalized * 4.5f; a.st.Heading = Mathf.Atan2(a.vel.x, a.vel.z) * Mathf.Rad2Deg; } });
+                At(4.5f, () => { cow.Shoot(cam.transform.position + Vector3.down * .25f); Boom(1f); });
+                frame = t => { cow.st.Aim = S(2.8f, 3.1f, t); if (t > 2.3f) cow.Look(cam.transform.position + Vector3.right * Mathf.Lerp(-3f, 0f, S(3.5f, 3.9f, t))); View(Vector3.Lerp(P(.5f, -5.9f, .8f), P(.45f, -6.3f, 1.35f), S(2f, 2.9f, t)), Vector3.Lerp(P(0, -3, .55f), P(-.05f, -3, 1.05f), S(2f, 2.8f, t)), Mathf.Lerp(50, 52, S(2f, 2.9f, t))); };
+                return 5.5f;
+            }
+            case "v_calm":
+            {
+                Clear(0, -3, 12); Actor pig = Put("Pig", -.9f, -3.6f, 200, "LightMachineGun", false); Actor sheep = Put("Sheep", 1f, -2.4f, 160, "SMG", false); Actor goat = Put("Goat", -.7f, -.9f, 190, "AssaultRifle", false);
+                foreach (Actor a in new[] { pig, sheep, goat }) a.Flag(PlayerFlags.Eating, true);
+                Graze("Cow", 2.3f, -.3f, 250, true); Graze("Chicken", .5f, -4.6f, 260, false, .35f); Graze("Duck", -1.7f, -2f, 80, false, .4f); Graze("Horse", -2.4f, 2f, 100, true);
+                int i = 0; foreach (Actor a in new[] { pig, sheep, goat }) { Actor one = a; At(3f + i++ * .3f, () => { one.Flag(PlayerFlags.Eating, false); one.rise = 0f; }); }
+                frame = t => { foreach (Actor a in new[] { pig, sheep, goat }) { a.st.Aim = S(4f, 4.3f, t); if (a.rise >= 0f) a.Look(cam.transform.position); } View(Vector3.Lerp(P(-.6f, -9.6f, 2.3f), P(.3f, -8.9f, 1.7f), S(0, 5, t)), P(0, -2f, .75f), 52); };
+                return 6f;
+            }
+            case "v_egg":
+            {
+                Clear(0, -4, 11); Actor hen = Put("Chicken", .75f, -5.4f, 340, "Revolver"); Actor pig = Put("Pig", -1f, -2f, 150, "SMG"); Actor dog = Put("Dog", 0f, -1.3f, 170, "AssaultRifle"); Actor goat = Put("Goat", 1f, -1.9f, 180, "DoubleBarrel"); var l = new[] { pig, dog, goat };
+                foreach (Actor a in l) { a.aimAt = hen; a.st.Aim = 1; a.rate = .16f; a.nextShot = .1f; } hen.hp = 1e9f; hen.Look(pig.Chest);
+                bool thrown = false, done = false; At(.8f, () => { hen.Use(dog.Chest - hen.Chest + Vector3.down * .4f); hen.Jump(3f); thrown = true; });
+                frame = t => { if (thrown && !done && t > .9f && FindFirstObjectByType<EggGrenade>() == null) { done = true; Boom(1f); foreach (Actor a in l) { Vector3 v = (a.pos - new Vector3(0, 0, -2.6f)).normalized; a.Die(v * 3.5f + Vector3.up * 6f, v); } } View(P(1f - t * .1f, -8f, 1.9f), P(.1f, -2.8f, .85f), 52); };
+                return 3.2f;
+            }
+            case "v_milk":
+            {
+                Clear(0, -4, 10); Actor cow = Put("Cow", 0, -2.8f, 180, "AssaultRifle"); foreach (float when in new[] { .45f, 1.15f }) At(when, () => { cow.Use(cam.transform.position - cow.Chest + Vector3.up * .1f); Boom(.5f); });
+                frame = t => View(P(.3f, -6.9f + t * .4f, 1.4f), P(0, -2.8f, .95f), 50); return 2.8f;
+            }
+            case "v_ball":
+            {
+                Clear(0, -4, 11); Actor hog = Put("Hedgehog", 0f, -6.2f, 0, "Pistol"); hog.hp = 1e9f;
+                string[] who = { "Cat", "Duck", "Pig", "Fox", "Goose" }; float[] x = { 0f, -.75f, .75f, -1.5f, 1.5f }, z = { -2.6f, -1.7f, -1.7f, -.8f, -.8f }; var l = new List<Actor>(); for (int i = 0; i < 5; i++) { Actor a = Gunner(who[i], x[i], z[i], "SMG", hog, .3f + i * .05f, .15f); l.Add(a); }
+                At(1f, () => hog.Flag(PlayerFlags.AbilityActive, true)); At(1.35f, () => hog.vel = new Vector3(0, 0, 9f));
+                frame = t => { foreach (Actor a in l) if (!a.dead && hog.pos.z > a.pos.z - .8f) { a.Die(new Vector3(a.pos.x * 3f + .6f, 6f, 4f), Vector3.forward); Boom(.7f); } if (hog.pos.z > -.3f) hog.vel = Vector3.zero; View(P(.7f, -9.3f + S(1.3f, 2.2f, t) * 1.5f, 1.9f), P(0, -2.5f, .8f), 52); };
+                return 4f;
+            }
+            case "v_whale":
+            {
+                Clear(0, -3, 12); Actor whale = Put("Whale", 0, -2.4f, 180, "LightMachineGun"); whale.hp = 1e9f; whale.vel = new Vector3(0, 0, -.7f);
+                string[] who = { "Pig", "Rooster", "Fox", "Dog" }; float[] x = { -1.15f, 1.2f, -1.6f, 1.75f }, z = { -3.9f, -3.8f, -1.9f, -1.7f }; var l = new List<Actor>(); for (int i = 0; i < 4; i++) l.Add(Gunner(who[i], x[i], z[i], i % 2 == 0 ? "SMG" : "AssaultRifle", whale, -.6f + i * .05f, .13f));
+                At(1f, () => whale.vel = Vector3.zero); At(2.55f, () => whale.Jump(4.5f)); At(3f, () => { whale.Use(Vector3.back); Boom(1.4f); }); At(3.07f, () => { Time.timeScale = .42f; Time.fixedDeltaTime = 1f / 240f; });
+                frame = t => { if (t > 3f) foreach (Actor a in l) { Vector3 v = a.pos - whale.pos; if (!a.dead && (t - 3f) * 22f > v.magnitude) a.Die(v.normalized * 8f + Vector3.up * 8f, v.normalized); } View(Vector3.Lerp(P(-.5f, -9.6f, .7f), P(.3f, -10f, 1.1f), S(0, 3.2f, t)), P(0, -3.4f, .95f), 50); };
+                return 5f;
+            }
+            case "v_dance": case "v_end":
+            {
+                Clear(0, -3, 13); bool end = name == "v_end"; string[] who = end ? new[] { "Cow", "Fox", "Hedgehog", "Whale", "Horse" } : new[] { "Chicken", "Pig", "Goose", "Whale", "Cow" }; float[] x = { 0f, -1.15f, 1.15f, -.75f, .85f }, z = { -4.4f, -3.9f, -3.9f, -1.8f, -1.8f };
+                for (int i = 0; i < 5; i++) { Actor a = Put(who[i], x[i], z[i], 180); a.st.Emote = end ? Emote.HipHop : Emote.Chicken; }
+                frame = t => View(P(Mathf.Lerp(-.9f, .7f, S(-1, 4f, t)), -9.9f, 1.25f), P(0, -3.4f, end ? 1.35f : .85f), 46); return end ? 5f : 3.2f;
+            }
+            case "fp_rifle":
+            {
+                Clear(0, 0, 10); First("LightMachineGun", -1.8f, -7.6f, 20, 0); Actor pig = Put("Pig", .6f, -2.9f, 200, "SMG"); pig.vel = new Vector3(-1.6f, 0, .1f); pig.hp = 26; Actor goat = Put("Goat", 3.6f, -3.4f, 240, "AssaultRifle"); goat.vel = new Vector3(-1.8f, 0, .1f); goat.hp = 20; Vector3 look = new Vector3(2, -.2f, 4); foreach (Actor a in new[] { pig, goat }) a.st.Aim = 1;
+                At(.15f, () => Press(true, false)); At(1.9f, () => Press(false, false));
+                frame = t => { Vector3 me = life.Look.transform.position; foreach (Actor a in new[] { pig, goat }) a.Look(me + Vector3.right * 1.2f); Actor target = !pig.dead ? pig : goat; look = Vector3.Lerp(look, target.Chest - me - Vector3.up * .12f, 1f - Mathf.Exp(-22f * Time.deltaTime)); fpYaw = Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg; fpPitch = -Mathf.Atan2(look.y, new Vector2(look.x, look.z).magnitude) * Mathf.Rad2Deg; }; return 2f;
+            }
+            case "fp_bow": return Hit("Crossbow", "Sheep", 3.4f, .35f, false, "MarksmanRifle");
+            case "fp_lever": return Hit("LeverRifle", "Skunk", 3f, .3f, false, "Pistol");
+            case "fp_double": return Hit("DoubleBarrel", "Turkey", 3.2f, .35f, false, "AssaultRifle");
+            case "fp_fork": return Hit("Pitchfork", "Rooster", 2.5f, .2f, false, "Machete");
+            case "fp_pan": return Hit("FryingPan", "Dog", 1.9f, .25f, false, "Knife");
+            case "fp_grenade":
+            {
+                Clear(0, 0, 12); First("GrenadeLauncher", -1.6f, -8.4f, 14, 1); string[] who = { "Mouse", "Cat", "Pig" }; var l = new List<Actor>(); for (int i = 0; i < 3; i++) { Actor a = Put(who[i], -1.9f + i * 1.25f, -3f + i % 2 * .6f, 195, "SMG"); a.hp = 1; a.st.Aim = 1; l.Add(a); }
+                At(.35f, () => Press(true, false)); At(.5f, () => Press(false, false)); bool done = false;
+                frame = t => { Vector3 me = life.Look.transform.position; foreach (Actor a in l) { if (!a.dead) a.Look(me + Vector3.right); } Vector3 v = l[1].pos + Vector3.up * (Ground(l[1].pos) + 1f) - me; if (!done) { fpYaw = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; } if (t > .45f && !done && FindFirstObjectByType<Projectile>() == null) { done = true; Boom(1); foreach (Actor a in l) { Vector3 o = (a.pos - l[1].pos + new Vector3(.1f, 0, .6f)).normalized; a.Die(o * 4f + Vector3.up * 6f, o); } } }; return 1.5f;
+            }
+        }
+        throw new Exception("no shot " + name);
+    }
+
+    private float Hit(string weapon, string victim, float distance, float when, bool aim, string theirs)
+    {
+        Clear(0, -2, 10); First(weapon, 2.5f, -8.5f, -12, 0); Vector3 dir = Quaternion.Euler(0, -14, 0) * Vector3.forward; Actor a = Put(victim, 2.5f + dir.x * distance, -8.5f + dir.z * distance, 166, theirs); a.hp = 1; a.push = dir * 3f + Vector3.up * 2.5f; if (!a.gun.IsMelee) a.st.Aim = 1;
+        if (aim) At(-.5f, () => Press(false, true)); At(when, () => Press(true, aim)); At(when + .12f, () => Press(false, aim));
+        frame = t => { Vector3 me = life.Look.transform.position; if (!a.dead) a.Look(me + Vector3.right * .6f); Vector3 v = (a.dead ? P(a.pos.x, a.pos.z, 1.1f) : a.Chest) - me + Vector3.up * .1f; fpYaw = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg + Mathf.Sin(t * 3f) * .5f; fpPitch = -Mathf.Atan2(v.y, new Vector2(v.x, v.z).magnitude) * Mathf.Rad2Deg; };
+        return height > width ? 1.6f : 1f;
+    }
+}
