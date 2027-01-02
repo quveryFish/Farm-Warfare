@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b4239b7643772a43803e8b0edbf2a88, type: 3}
+  m_Name: MachinePistol
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  displayName: Machine Pistol
+  type: 3
+  mechanism: 1
+  model: {fileID: 297724145575794250, guid: b917943e4426b494281c1eb8ac1d1784, type: 3}
+  damage: 4.5
+  headMultiplier: 1.5
+  range: 150
+  falloffStart: 10
+  falloffEnd: 28
+  minDamageFactor: 0.4
+  automatic: 1
+  roundsPerMinute: 900
+  pellets: 1
+  burst: 1
+  burstPause: 0.2
+  quiet: 0
+  projectile: {fileID: 0}
+  projectileSpeed: 60
+  projectileGravity: 9
+  blastRadius: 0
+  edgeDamage: 0.3
+  explosion: {fileID: 0}
+  effects: {fileID: 0}
+  meleeStyle: 0
+  meleeAngles: {x: -52, y: -22, z: 8}
+  hitSound: {fileID: 0}
+  hipSpread: 2.8
+  aimSpread: 0.9
+  moveSpread: 1.2
+  recoilUp: 0.5
+  recoilSide: 0.4
+  magazineSize: 20
+  reserveAmmo: 100
+  reloadTime: 1.7
+  reloadOneByOne: 0
+  equipTime: 0.3
+  aimTime: 0.14
+  aimFov: 72
+  scoped: 0
+  moveSpeedMultiplier: 1.03
+  shotSound: {fileID: 8300000, guid: 1f0f103a24c25294d880751d204c69c1, type: 3}
+  mechanicsPitch: 1.2
+  attachments:
+  - {fileID: 11400000, guid: ca6fd1f5386405a40b7186894bb05ef8, type: 2}
+  - {fileID: 11400000, guid: 3000bab2c322ceb4e931f3beeb4f5499, type: 2}
+  - {fileID: 11400000, guid: 7a88c22460f8e4646b58f6b61e1da276, type: 2}
+  hipPosition: {x: 0.17, y: -0.17, z: 0.38}
+  aimDistance: 0.36

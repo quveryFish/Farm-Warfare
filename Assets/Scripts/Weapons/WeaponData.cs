@@ -1,12 +1,15 @@
 using UnityEngine;
 
-public enum WeaponType { Automatic, Shotgun, Rifle, Pistol, Knife }
+public enum WeaponType { Automatic, Shotgun, Rifle, Pistol, Knife, Special }
 
 // Три місця для зброї, які гравець заповнює в меню
 public enum WeaponSlot { Main, Pistol, Melee }
 
 // Як рухаються частини зброї під час стрільби та перезарядки
-public enum WeaponMechanism { Automatic, Pistol, Pump, BoltAction, Revolver, Melee }
+public enum WeaponMechanism { Automatic, Pistol, Pump, BoltAction, Revolver, Melee, Lever, Break, Crossbow }
+
+// Удари ножем різноманітні, сокирою лише рубають, вилами лише колють
+public enum MeleeStyle { Mixed, Chop, Thrust }
 
 // Характеристики однієї зброї. Нова зброя: Create > Farm Warfare > Weapon
 [CreateAssetMenu(menuName = "Farm Warfare/Weapon", fileName = "NewWeapon")]
@@ -33,6 +36,28 @@ public class WeaponData : ScriptableObject
     public bool automatic;
     public float roundsPerMinute = 600f;
     [Min(1)] public int pellets = 1;
+    [Tooltip("Скільки пострілів за одне натискання. Темп стрільби діє всередині черги")]
+    [Min(1)] public int burst = 1;
+    public float burstPause = 0.2f;
+    [Tooltip("Не лякає тварин і не дає спалаху")]
+    public bool quiet;
+
+    [Header("Снаряд, якщо зброя стріляє не кулями")]
+    [Tooltip("Модель, що летить вістрям за віссю z")]
+    public GameObject projectile;
+    public float projectileSpeed = 60f;
+    public float projectileGravity = 9f;
+    [Tooltip("0 - не вибухає")]
+    public float blastRadius;
+    [Range(0f, 1f)] public float edgeDamage = 0.3f;
+    public AudioClip explosion;
+    public AbilityEffects effects;
+
+    [Header("Ближній бій")]
+    public MeleeStyle meleeStyle;
+    [Tooltip("Як зброя нахилена в руці")]
+    public Vector3 meleeAngles = new Vector3(-52f, -22f, 8f);
+    public AudioClip hitSound;
 
     [Header("Розкид, градуси")]
     public float hipSpread = 2.5f;
@@ -58,12 +83,10 @@ public class WeaponData : ScriptableObject
     [Tooltip("Оптика на весь екран")]
     public bool scoped;
     public float moveSpeedMultiplier = 1f;
-    [Tooltip("Без спалаху дула і сліду від кулі")]
-    public bool suppressed;
+
 
     [Header("Звук")]
     public AudioClip shotSound;
-    public AudioClip suppressedSound;
     [Tooltip("Висота звуків перезарядки: важча зброя звучить нижче")]
     public float mechanicsPitch = 1f;
 
@@ -79,6 +102,7 @@ public class WeaponData : ScriptableObject
     public bool IsMelee => type == WeaponType.Knife;
     public WeaponSlot Slot => IsMelee ? WeaponSlot.Melee : type == WeaponType.Pistol ? WeaponSlot.Pistol : WeaponSlot.Main;
     public float SecondsPerShot => 60f / roundsPerMinute;
+    public float ShotsPerMinute => burst > 1 ? 60f * burst / (SecondsPerShot * burst + burstPause) : roundsPerMinute;
 
     // Рахує характеристики заново: заводські значення source і поставлені модифікації
     public void ApplyAttachments(WeaponData source, AttachmentData[] fitted)
@@ -95,7 +119,6 @@ public class WeaponData : ScriptableObject
         aimFov = source.aimFov;
         scoped = source.scoped;
         moveSpeedMultiplier = source.moveSpeedMultiplier;
-        suppressed = source.suppressed;
 
         foreach (AttachmentData item in fitted)
         {
@@ -110,7 +133,6 @@ public class WeaponData : ScriptableObject
             reloadTime *= item.reloadTime;
             aimTime *= item.aimTime;
             moveSpeedMultiplier *= item.moveSpeed;
-            suppressed |= item.suppressed;
 
             if (item.slot != AttachmentSlot.Sight) continue;
             // Коліматор не зменшує наближення, яке зброя мала й без нього

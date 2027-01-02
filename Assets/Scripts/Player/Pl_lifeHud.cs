@@ -62,7 +62,9 @@ public class Pl_lifeHud : MonoBehaviour
         if (hurt > 0f)
         {
             if (edges == null) edges = CreateEdges(128);
-            Draw(new Rect(0f, 0f, Screen.width, Screen.height), edges, new Color(0.8f, 0f, 0f, hurt));
+            // Не заважаємо вибирати персонажа
+            float width = life.IsDead ? RespawnMenu.FreeWidth : Screen.width;
+            Draw(new Rect(0f, 0f, width, Screen.height), edges, new Color(0.8f, 0f, 0f, hurt));
         }
 
         if (life.IsDead)
@@ -106,13 +108,12 @@ public class Pl_lifeHud : MonoBehaviour
 
     private void DrawDeath(float scale)
     {
+        // Праворуч - вибір персонажа та зброї
+        float width = RespawnMenu.FreeWidth;
         style.alignment = TextAnchor.MiddleCenter;
         style.normal.textColor = Color.white;
         style.fontSize = Mathf.RoundToInt(56f * scale);
-        GUI.Label(new Rect(0f, Screen.height * 0.2f, Screen.width, 80f * scale), "You were killed", style);
-        style.fontSize = Mathf.RoundToInt(28f * scale);
-        GUI.Label(new Rect(0f, Screen.height * 0.2f + 80f * scale, Screen.width, 50f * scale),
-            "Respawning in " + Mathf.CeilToInt(life.RespawnIn), style);
+        GUI.Label(new Rect(0f, Screen.height * 0.2f, width, 80f * scale), "You were killed", style);
     }
 
     private static void Draw(Rect area, Texture texture, Color color)

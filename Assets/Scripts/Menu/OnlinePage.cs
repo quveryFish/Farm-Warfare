@@ -2,16 +2,20 @@ using System;
 using System.Threading.Tasks;
 using UnityEngine.UIElements;
 
-// Сторінка мережевої гри: ім'я, створити гру, приєднатися за кодом або до будь-якої відкритої
+// Мережева гра: кнопка Play веде до будь-якої відкритої гри, а сторінка "With friends" -
+// до створеної для своїх або за кодом
 public class OnlinePage
 {
     private readonly VisualElement loading;
     private readonly Label loadingText;
     private readonly Label status;
     private readonly TextField code;
+    private readonly Action failed;
 
-    public OnlinePage(VisualElement page, VisualElement loadingScreen)
+    // failed показує цю сторінку, бо на ній видно, що пішло не так
+    public OnlinePage(VisualElement page, VisualElement loadingScreen, Action failed)
     {
+        this.failed = failed;
         loading = loadingScreen;
         loadingText = loading.Q<Label>();
         status = page.Q<Label>("onlineStatus");
@@ -24,10 +28,11 @@ public class OnlinePage
         playerName.RegisterValueChangedCallback(changed => Online.PlayerName = changed.newValue);
 
         page.Q<Button>("createButton").clicked += () => Enter("Creating a game...", Online.Create);
-        page.Q<Button>("quickButton").clicked += () => Enter("Looking for a game...", Online.QuickJoin);
         page.Q<Button>("joinButton").clicked += JoinByCode;
         ShowStatus(Online.Notice);
     }
+
+    public void Play() => Enter("Looking for a game...", Online.QuickJoin);
 
     private void JoinByCode()
     {
@@ -48,6 +53,7 @@ public class OnlinePage
         if (await open()) return;
         loading.AddToClassList("hidden");
         ShowStatus(Online.Notice);
+        failed();
     }
 
     private void ShowStatus(string text)

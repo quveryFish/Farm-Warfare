@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b4239b7643772a43803e8b0edbf2a88, type: 3}
+  m_Name: LeverRifle
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  displayName: Lever-Action Rifle
+  type: 2
+  mechanism: 6
+  model: {fileID: 2877542905206943612, guid: 38a8c82d3100bc64996b958e5ffd0ec1, type: 3}
+  damage: 21
+  headMultiplier: 1.5
+  range: 300
+  falloffStart: 50
+  falloffEnd: 120
+  minDamageFactor: 0.7
+  automatic: 0
+  roundsPerMinute: 110
+  pellets: 1
+  burst: 1
+  burstPause: 0.2
+  quiet: 0
+  projectile: {fileID: 0}
+  projectileSpeed: 60
+  projectileGravity: 9
+  blastRadius: 0
+  edgeDamage: 0.3
+  explosion: {fileID: 0}
+  effects: {fileID: 0}
+  meleeStyle: 0
+  meleeAngles: {x: -52, y: -22, z: 8}
+  hitSound: {fileID: 0}
+  hipSpread: 3
+  aimSpread: 0.05
+  moveSpread: 2
+  recoilUp: 2.2
+  recoilSide: 0.4
+  magazineSize: 8
+  reserveAmmo: 40
+  reloadTime: 0.45
+  reloadOneByOne: 1
+  equipTime: 0.45
+  aimTime: 0.2
+  aimFov: 52
+  scoped: 0
+  moveSpeedMultiplier: 0.97
+  shotSound: {fileID: 8300000, guid: 3f5e8a8a805af73429be52b50a7981b8, type: 3}
+  mechanicsPitch: 1.25
+  attachments:
+  - {fileID: 11400000, guid: ca6fd1f5386405a40b7186894bb05ef8, type: 2}
+  - {fileID: 11400000, guid: f4b17c3143f58f241ac9e9c1474fe5e7, type: 2}
+  - {fileID: 11400000, guid: ec0986dcea5cefd4888d2848d236cd05, type: 2}
+  - {fileID: 11400000, guid: 042a4a44f18b46f48a50d46966c81a0c, type: 2}
+  hipPosition: {x: 0.2, y: -0.22, z: 0.4}
+  aimDistance: 0.25

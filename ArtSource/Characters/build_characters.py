@@ -45,6 +45,7 @@ COLORS = {
     "Bull_Fur": (0.060, 0.030, 0.020), "Bull_Light": (0.20, 0.105, 0.06), "Gold": (0.75, 0.50, 0.10), "Dirt": (0.20, 0.115, 0.06), "Hole": (0.012, 0.008, 0.006),
     "Bee_Yellow": (0.82, 0.45, 0.025), "Bee_Black": (0.030, 0.023, 0.020), "Bee_Wing": (0.62, 0.76, 0.84),
     "Skunk_Fur": (0.026, 0.023, 0.026), "Skunk_White": (0.84, 0.82, 0.78), "Skunk_Light": (0.11, 0.10, 0.105),
+    "Whale_Skin": (0.045, 0.13, 0.24), "Whale_Belly": (0.66, 0.70, 0.72), "Whale_Groove": (0.33, 0.39, 0.44),
     "Beak": (0.85, 0.36, 0.02), "Claw": (0.10, 0.08, 0.07), "Eye_White": (0.88, 0.88, 0.86), "Eye_Dark": (0.012, 0.011, 0.012), "Eye_Iris": (0.012, 0.011, 0.012), "Eye_Glint": (1.0, 1.0, 1.0),
     "Yard_Hay": (0.68, 0.45, 0.11),
 }
@@ -761,9 +762,56 @@ def skunk():
     return (0.10, 0.67, 0.35), 1.2, 0.56
 
 
+def whale_belly(x, y, z):
+    """Світле черево в поздовжніх складках, як у горбатого кита."""
+    return "Whale_Groove" if math.sin(x * 105) > 0.72 else "Whale_Belly"
+
+
+def flipper_foot(x, z, r):
+    blob("Whale_Skin", (x, 0.045, z + 0.06), (r * 1.15, 0.05, r * 1.75))
+    for side in (-1, 1):
+        blob("Whale_Skin", (x + side * r * 0.55, 0.035, z + 0.17), (r * 0.55, 0.036, r * 0.95), (0, side * 16, 0))
+
+
+def flipper(x, y, z, r):
+    """Ласт замість кисті: широкий, плаский, із загнутим кінцем."""
+    tube("Whale_Skin", [(x, y, z - 0.10, r * 1.05), (x, y, z + 0.02, r * 1.35), (x, y, z + 0.13, r * 1.0), (x, y + 0.01, z + 0.21, r * 0.25)], 12, 0.42)
+
+
+def flukes(center, size, pitch=0):
+    """Хвостовий плавець із двох лопатей."""
+    x, y, z = center
+    for side in (-1, 1):
+        blob("Whale_Skin", (x + side * size * 0.52, y, z - size * 0.16), (size * 0.62, size * 0.085, size * 0.27), (pitch, side * 24, 0))
+        blob("Whale_Skin", (x + side * size * 0.98, y + size * 0.03, z - size * 0.42), (size * 0.24, size * 0.05, size * 0.17), (pitch, side * 42, 0))
+
+
+def whale():
+    legs(0.17, 0.42, 0.135, 0.105, "Whale_Skin", flipper_foot)
+    body = lambda x, y, z: whale_belly(x, y, z) if z > 0.06 + abs(x) * 0.55 else "Whale_Skin"
+    blob("Whale_Skin", (0, 0.82, 0), (0.39, 0.47, 0.37), sub=3, paint=body)
+    blob("Whale_Skin", (0, 1.08, 0.02), (0.36, 0.30, 0.34), sub=3, paint=body)
+    arms((0.335, 1.02, 0.05), 0.27, 0.078, "Whale_Skin", flipper)
+    with group("Head", 1.20, 0.03):
+        jaw = lambda x, y, z: whale_belly(x, y, z) if y < 1.355 - z * 0.10 and z > 0.02 else "Whale_Skin"
+        blob("Whale_Skin", (0, 1.42, 0.07), (0.335, 0.285, 0.36), sub=3, paint=jaw)
+        # Широка верхня щелепа нависає над нижньою
+        blob("Whale_Skin", (0, 1.43, 0.24), (0.255, 0.155, 0.245), sub=3, paint=jaw)
+        blob("Whale_Skin", (0, 1.29, 0.19), (0.265, 0.13, 0.245), sub=3, paint=jaw)
+        # Дихало
+        blob("Whale_Skin", (0, 1.69, 0.0), (0.085, 0.035, 0.075))
+        for side in (-1, 1):
+            blob("Eye_Dark", (side * 0.026, 1.722, 0.0), (0.012, 0.007, 0.026), (0, side * 12, 0), sub=2)
+        eyes(0.188, 1.572, 0.312, 0.043, "Whale_Skin")
+    with group("Tail", 0.66, -0.30):
+        tube("Whale_Skin", [(0, 0.66, -0.24, 0.20), (0, 0.60, -0.48, 0.13), (0, 0.66, -0.70, 0.075), (0, 0.78, -0.84, 0.05)], 14)
+        flukes((0, 0.80, -0.86), 0.34, -28)
+    return (0.12, 0.84, 0.50), 1.44, 0.90
+
+
 ANIMALS = {"Pig": pig, "Horse": horse, "Chicken": chicken, "Cow": cow, "Duck": duck, "Cat": cat, "Dog": dog,
            "Goat": goat, "Sheep": sheep, "Rabbit": rabbit, "Turkey": turkey, "Goose": goose, "Rooster": rooster,
-           "Hedgehog": hedgehog, "Fox": fox, "Mouse": mouse, "Bull": bull, "Bee": bee, "Skunk": skunk}
+           "Hedgehog": hedgehog, "Fox": fox, "Mouse": mouse, "Bull": bull, "Bee": bee, "Skunk": skunk, "Whale": whale}
 
 
 # ------------------------------------------------------------------ предмети для здібностей
@@ -864,6 +912,8 @@ HANDS = {
     "Bull": lambda: hand("Bull_Fur", CLOVEN, 0.027, 0.098, 0.066, "Cow_Hoof", 1, "hoof"),
     "Bee": lambda: hand("Bee_Black", four(0.0195, 0.021, 0.9), 0.021, 0.084, 0.040, "Bee_Black", 3, "claw", wrist="Bee_Yellow"),
     "Skunk": lambda: hand("Skunk_Fur", four(0.0215, 0.024, 0.9), 0.023, 0.088, 0.045, "Skunk_Fur", 3, "claw", lambda x, y, z: "Skunk_White" if abs(x) < 0.014 and y > 0.03 else "Skunk_Fur"),
+    # Ласт: пальці широкі й зімкнуті
+    "Whale": lambda: hand("Whale_Skin", four(0.0262, 0.021, 1.12), 0.026, 0.104, 0.070, "Whale_Skin", 3, "feather", wrist=None),
 }
 
 

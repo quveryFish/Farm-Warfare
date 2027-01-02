@@ -11,7 +11,7 @@ public static class KeyBindings
 {
     public const int SlotCount = 2;
 
-    public enum Row { Forward, Back, Left, Right, Sprint, Crouch, Ability }
+    public enum Row { Forward, Back, Left, Right, Sprint, Crouch, Ability, Emote, Graffiti }
 
     private const string PrefsKey = "FarmWarfare.Keys";
     private const string KeyboardGroup = "Keyboard&Mouse";
@@ -25,7 +25,9 @@ public static class KeyBindings
         ("Move", "right", "Move right"),
         ("Sprint", "", "Sprint"),
         ("Crouch", "", "Crouch"),
-        ("Ability", "", "Ability")
+        ("Ability", "", "Ability"),
+        ("Emote", "", "Emote wheel"),
+        ("Graffiti", "", "Graffiti")
     };
 
     // Решту дій змінити не можна, їхні клавіші вважаються зайнятими

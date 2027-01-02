@@ -15,4 +15,8 @@ public class CharacterData : ScriptableObject
     [Tooltip("Що більша тварина, то більше здоров'я")]
     public float maxHealth = 100f;
     public Ability ability;
+    [Tooltip("Надто важкі не бігають")]
+    public bool canSprint = true;
+    [Tooltip("Скільки гравців треба вбити за одне життя, щоб зіграти ним одне життя. 0 - доступний завжди")]
+    public int killsToUnlock;
 }

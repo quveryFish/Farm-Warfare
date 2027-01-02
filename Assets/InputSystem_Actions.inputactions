@@ -175,6 +175,26 @@
                     "interactions": "",
                     "initialStateCheck": false,
                     "priority": 0
+                },
+                {
+                    "name": "Emote",
+                    "type": "Button",
+                    "id": "37db9548-ccbb-4e7c-b34e-fb5a1506f9cc",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "Graffiti",
+                    "type": "Button",
+                    "id": "eec89c11-4540-4afe-85bb-b5713f51efb7",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
                 }
             ],
             "bindings": [
@@ -879,6 +899,94 @@
                     "processors": "",
                     "groups": "Touch",
                     "action": "Sprint",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "14e0ba00-3722-4cd4-8b0d-2f53c3a52ba9",
+                    "path": "<Keyboard>/b",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Emote",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "ea25c27e-a3c2-47d2-a8ff-c7501b0f7f35",
+                    "path": "",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Emote",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "6dd8ae10-9222-4f2d-8639-8d181ba6d9b4",
+                    "path": "<Gamepad>/rightStickPress",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Emote",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "088eead7-6056-42a8-8cbb-be9552172543",
+                    "path": "<TouchPad>/emote",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Touch",
+                    "action": "Emote",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "fc88f2f7-0972-4367-b49b-bf71bbdc7460",
+                    "path": "<Keyboard>/g",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Graffiti",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "07fb7ccd-45fb-4725-a30e-67f659b17f07",
+                    "path": "",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Graffiti",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "daa20cef-7923-4d28-b762-cfde5e59a40e",
+                    "path": "<Gamepad>/rightShoulder",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Graffiti",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "ba55d6e2-5d88-4190-84aa-dc8416e9fb59",
+                    "path": "<TouchPad>/graffiti",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Touch",
+                    "action": "Graffiti",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

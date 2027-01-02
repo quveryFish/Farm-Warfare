@@ -15,6 +15,9 @@ public class RemoteBody : MonoBehaviour, IAffected
     private const float BodyTime = 10f;
 
     private NetPlayer player;
+    private GameCatalog catalog;
+    private EmoteSound emoteSound;
+    private int dressedLife = -1;
     private CharacterData character;
     private readonly WeaponData[] weapons = new WeaponData[PlayerChoice.WeaponSlots];
     private readonly AttachmentData[][] mods = new AttachmentData[PlayerChoice.WeaponSlots][];
@@ -46,27 +49,45 @@ public class RemoteBody : MonoBehaviour, IAffected
     // Миша зменшується
     public float Size { get; set; } = 1f;
 
-    public void Begin(NetPlayer owner, GameCatalog catalog, Loadout loadout)
+    public void Begin(NetPlayer owner, GameCatalog gameCatalog)
     {
         player = owner;
+        catalog = gameCatalog;
         name = "Remote " + owner.Name;
+        Health = GetComponent<Health>();
+        Body = GetComponent<Rigidbody>();
+        capsule = GetComponent<CapsuleCollider>();
+        capsuleRadius = capsule.radius;
+        effects = GetComponent<WeaponEffects>();
+        emoteSound = EmoteSound.On(transform);
+        Health.Forward = (damage, point, direction) => player.SendHit(damage, point, direction, state.Life);
+
+        armedPlace = new GameObject("Armed").transform;
+        armedPlace.SetParent(transform, false);
+    }
+
+    // У кожному житті гравець може бути іншою твариною з іншою зброєю
+    private void Dress(Loadout loadout)
+    {
+        ShowAbility(false);
+        if (animal != null)
+        {
+            Destroy(animal.gameObject);
+            Destroy(standing.gameObject);
+        }
+        dressedLife = loadout.Life;
+        heldSlot = -1;
+        started = wasStunned = false;
+        size = Size = 1f;
+        Hidden = false;
+
         character = loadout.Character(catalog);
         for (int i = 0; i < weapons.Length; i++)
         {
             weapons[i] = loadout.Weapon(catalog, i);
             mods[i] = loadout.Mods(catalog, i);
         }
-
-        Health = GetComponent<Health>();
-        Body = GetComponent<Rigidbody>();
-        capsule = GetComponent<CapsuleCollider>();
-        capsuleRadius = capsule.radius;
-        effects = GetComponent<WeaponEffects>();
         Health.SetMax(character.maxHealth);
-        Health.Forward = (damage, point, direction) => player.SendHit(damage, point, direction, state.Life);
-
-        armedPlace = new GameObject("Armed").transform;
-        armedPlace.SetParent(transform, false);
         animal = Instantiate(character.animal, transform);
         standing = Instantiate(character.model, armedPlace);
         animal.transform.localPosition = standing.transform.localPosition = Vector3.up * FeetHeight;
@@ -81,9 +102,16 @@ public class RemoteBody : MonoBehaviour, IAffected
         head.gameObject.AddComponent<HeadHitbox>();
     }
 
-    public void Show(PlayerState next)
+    public void Show(PlayerState next, Loadout loadout)
     {
         state = next;
+        if (dressedLife != state.Life && loadout.Life == state.Life) Dress(loadout);
+        // Гравець уже живий, а ким він тепер є, ще не надійшло
+        if (dressedLife != state.Life)
+        {
+            if (animal == null) return;
+            state.Flags |= PlayerFlags.Dead;
+        }
         // Повідомлення про смерть приходить раніше за затриманий рух
         bool dead = state.Has(PlayerFlags.Dead) || state.Life == endedLife;
         Health.Show(dead ? 0f : state.Health);
@@ -92,6 +120,7 @@ public class RemoteBody : MonoBehaviour, IAffected
 
         if (dead)
         {
+            emoteSound.Show(Emote.None, catalog, null);
             animal.gameObject.SetActive(false);
             standing.gameObject.SetActive(false);
             capsule.enabled = false;
@@ -109,6 +138,9 @@ public class RemoteBody : MonoBehaviour, IAffected
         capsule.enabled = standing.gameObject.activeSelf;
         MoveAnimal();
         MoveStanding();
+        animal.Emote = state.Rise <= 0f ? state.Emote : Emote.None;
+        standing.Emote = state.Rise >= 1f ? state.Emote : Emote.None;
+        emoteSound.Show(state.Emote, catalog, animal);
         if (Hidden) SetRendering(false);
 
         bool stunned = state.Has(PlayerFlags.Stunned);
@@ -144,7 +176,7 @@ public class RemoteBody : MonoBehaviour, IAffected
         standing.Crouching = armed && !vaulting && state.Has(PlayerFlags.Crouching);
         standing.Sprinting = armed && state.Has(PlayerFlags.Sprinting);
         standing.Aim = state.Aim;
-        standing.Pitch = armed ? state.Pitch : 0f;
+        standing.Pitch = armed && state.Emote == Emote.None ? state.Pitch : 0f;
         standing.Vault = vaulting ? state.Vault : -1f;
         standing.VaultHand = state.VaultHand;
 
@@ -165,6 +197,7 @@ public class RemoteBody : MonoBehaviour, IAffected
 
     public void UseAbility(Ray aim)
     {
+        if (animal == null) return;
         Ability ability = character.ability;
         ability.effects.Play(ability.sound, transform.position, 1f, 45f);
         ability.ShowUse(this, aim);
@@ -189,26 +222,33 @@ public class RemoteBody : MonoBehaviour, IAffected
 
     public void Fire(int slot, Vector3[] ends)
     {
-        if (Health.IsDead) return;
+        if (animal == null || Health.IsDead) return;
         WeaponData weapon = weapons[slot];
         AbilityEffects sounds = character.ability.effects;
         if (weapon.IsMelee)
         {
             standing.Jolt(0.35f);
+            if (ends.Length > 0) sounds.Play(weapon.hitSound, ends[0], 0.8f, 40f);
             foreach (Vector3 end in ends) ShowImpact(transform.position + Vector3.up * 0.6f, end);
             return;
         }
 
-        bool quiet = weapon.suppressed;
-        foreach (AttachmentData item in mods[slot]) quiet |= item != null && item.suppressed;
         standing.Jolt(-0.05f);
         Vector3 muzzle = standing.Muzzle;
-        sounds.Play(quiet ? weapon.suppressedSound : weapon.shotSound, muzzle, 0.8f, quiet ? 20f : 90f);
-        AnimalNpc.ScareAround(muzzle, quiet ? Pl_weapons.SuppressedScareRadius : Pl_weapons.ShotScareRadius);
-        if (!quiet) effects.ShowFlash(muzzle);
+        sounds.Play(weapon.shotSound, muzzle, 0.8f, weapon.quiet ? 30f : 90f);
+        if (!weapon.quiet)
+        {
+            AnimalNpc.ScareAround(muzzle, Pl_weapons.ShotScareRadius);
+            effects.ShowFlash(muzzle);
+        }
+        if (weapon.projectile != null)
+        {
+            if (ends.Length == 2) Projectile.Launch(weapon, null, Body, ends[0], ends[1], muzzle, 0f);
+            return;
+        }
         foreach (Vector3 end in ends)
         {
-            if (!quiet) effects.ShowTracer(muzzle, end);
+            effects.ShowTracer(muzzle, end);
             ShowImpact(muzzle, end);
         }
     }
@@ -227,6 +267,7 @@ public class RemoteBody : MonoBehaviour, IAffected
         if (endedLife == life) return;
         endedLife = life;
         ShowAbility(false);
+        if (animal == null) return;
         if (!animal.gameObject.activeSelf && !standing.gameObject.activeSelf) return;
         Ragdoll doll = standing.gameObject.activeSelf ? standing.MakeRagdoll() : animal.MakeRagdoll();
         Vector3 away = Vector3.ProjectOnPlane(direction, Vector3.up).normalized;

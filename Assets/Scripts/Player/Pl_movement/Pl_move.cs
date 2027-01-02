@@ -120,6 +120,8 @@ public class Pl_move : MonoBehaviour
             SetCrouch(true);
         }
     }
+    // Кит надто важкий, щоб бігати
+    public bool CanSprint { get; set; } = true;
     public bool IsSprinting => sprintToggled && !SprintBlocked && !IsCrouching && !IsSliding && moveInput.y > 0.1f;
 
     // Вигляд тварини: капсула низька, ходимо повільно, без перелізання та ковзання. Керує Pl_disguise
@@ -276,6 +278,8 @@ public class Pl_move : MonoBehaviour
 
         if (!sprintByToggle) sprintToggled = sprintAction.IsPressed();
         else if (sprintAction.WasPressedThisFrame()) sprintToggled = !sprintToggled;
+
+        if (!CanSprint) sprintToggled = false;
 
         // Натискання запам'ятовуємо, щоб FixedUpdate його не пропустив
         if (jumpAction.WasPressedThisFrame()) jumpBufferTimer = jumpBufferTime;

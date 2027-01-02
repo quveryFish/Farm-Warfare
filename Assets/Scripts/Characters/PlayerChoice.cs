@@ -23,9 +23,13 @@ public static class PlayerChoice
         public string[] weapons = new string[WeaponSlots];
         // Модифікації пам'ятаються для кожної зброї окремо
         public List<WeaponMods> mods = new List<WeaponMods>();
+        public string graffiti = "";
+        public int graffitiColor = 1;
     }
 
     private static SaveData saved;
+    // Персонаж-нагорода на наступне життя. Не зберігається
+    private static CharacterData reward;
 
     private static SaveData Saved
     {
@@ -34,6 +38,9 @@ public static class PlayerChoice
             if (saved != null) return saved;
             saved = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(SaveKey, "{}"));
             if (saved.weapons == null || saved.weapons.Length != WeaponSlots) saved.weapons = new string[WeaponSlots];
+            // Раніше між прицілом і магазином був ще глушник
+            foreach (WeaponMods old in saved.mods)
+                if (old.parts != null && old.parts.Length == 3) old.parts = new[] { old.parts[0], old.parts[2] };
             saved.mods.RemoveAll(mods => mods.parts == null || mods.parts.Length != AttachmentData.SlotCount);
             return saved;
         }
@@ -41,6 +48,7 @@ public static class PlayerChoice
 
     public static CharacterData Character(GameCatalog catalog)
     {
+        if (reward != null) return reward;
         foreach (CharacterData character in catalog.characters)
             if (character.name == Saved.character) return character;
         return catalog.characters[0];
@@ -69,8 +77,35 @@ public static class PlayerChoice
         return result;
     }
 
+    // Номер трафарету в каталозі
+    public static int GraffitiImage(GameCatalog catalog)
+    {
+        return Mathf.Max(0, Array.FindIndex(catalog.graffiti, image => image.name == Saved.graffiti));
+    }
+
+    public static int GraffitiColor => Mathf.Clamp(Saved.graffitiColor, 0, Graffiti.Colors.Length - 1);
+
+    public static void SetGraffiti(Texture2D image)
+    {
+        Saved.graffiti = image.name;
+        Save();
+    }
+
+    public static void SetGraffitiColor(int color)
+    {
+        Saved.graffitiColor = color;
+        Save();
+    }
+
+    public static void DropReward()
+    {
+        reward = null;
+    }
+
     public static void SetCharacter(CharacterData character)
     {
+        reward = character.killsToUnlock > 0 ? character : null;
+        if (reward != null) return;
         Saved.character = character.name;
         Save();
     }

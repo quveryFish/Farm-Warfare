@@ -142,6 +142,32 @@
     -unity-font-style: bold;
 }
 
+.card.locked > Image {
+    opacity: 0.35;
+}
+
+.card.graffiti {
+    height: 127px;
+}
+
+.graffiti > Image {
+    width: 108px;
+    height: 108px;
+}
+
+.swatch {
+    width: 74px;
+    height: 74px;
+    padding: 8px;
+    margin-right: 10px;
+    margin-bottom: 10px;
+}
+
+.paint {
+    flex-grow: 1;
+    border-radius: 6px;
+}
+
 /* Здібність вибраного персонажа */
 .ability {
     flex-direction: row;
@@ -206,11 +232,11 @@
 }
 
 .weapon {
-    width: 305px;
-    height: 50px;
+    width: 200px;
+    height: 48px;
     margin-right: 10px;
     margin-bottom: 8px;
-    font-size: 20px;
+    font-size: 17px;
 }
 
 .mod {
@@ -460,6 +486,44 @@
 .pause-settings {
     height: 1000px;
     flex-grow: 0;
+}
+
+/* Вибір після смерті: гру під ним видно */
+.respawn {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.respawn-left {
+    flex-grow: 1;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 90px;
+}
+
+.respawn-button {
+    width: 420px;
+    padding-left: 10px;
+    -unity-text-align: middle-center;
+}
+
+.tabs {
+    flex-direction: row;
+    margin-right: -10px;
+    margin-bottom: 8px;
+}
+
+.tab {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 52px;
+    padding-left: 10px;
+    margin-right: 10px;
+    font-size: 22px;
+    -unity-text-align: middle-center;
 }
 
 /* Телефон: екран умовно нижчий, тож картки менші, а те, за що тягнуть пальцем, більше */

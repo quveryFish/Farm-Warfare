@@ -22,6 +22,9 @@ public class NetHud : MonoBehaviour
     private GUIStyle style;
     private Pl_life life;
     private Pl_weapons weapons;
+    private CharacterData reward;
+    private bool wasUnlocked;
+    private float unlockedUntil;
 
     private void OnEnable()
     {
@@ -48,9 +51,17 @@ public class NetHud : MonoBehaviour
     private void Update()
     {
         feed.RemoveAll(line => line.Until < Time.time);
-        if (life != null) return;
-        life = FindFirstObjectByType<Pl_life>();
-        if (life != null) weapons = life.GetComponent<Pl_weapons>();
+        if (life == null)
+        {
+            life = FindFirstObjectByType<Pl_life>();
+            if (life == null) return;
+            weapons = life.GetComponent<Pl_weapons>();
+            reward = System.Array.Find(weapons.Catalog.characters, character => character.killsToUnlock > 0);
+        }
+        if (reward == null) return;
+        bool unlocked = KillStreak.IsUnlocked(reward);
+        if (unlocked && !wasUnlocked) unlockedUntil = Time.time + 6f;
+        wasUnlocked = unlocked;
     }
 
     private void OnGUI()
@@ -60,8 +71,26 @@ public class NetHud : MonoBehaviour
         style ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, richText = false, wordWrap = false };
         float scale = Hud.Scale;
         DrawFeed(scale);
+        if (reward != null && !life.IsDead && !weapons.MenuOpen) DrawStreak(scale);
         bool held = Keyboard.current != null && Keyboard.current.tabKey.isPressed;
         if (held || life.IsDead || weapons.MenuOpen) DrawScore(scale);
+    }
+
+    // Скільки ще вбити до персонажа-нагороди
+    private void DrawStreak(float scale)
+    {
+        Rect area = Hud.Area;
+        var line = new Rect(area.x, area.y + 16f * scale, area.width, 40f * scale);
+        if (Time.time < unlockedUntil)
+        {
+            line.y += 60f * scale;
+            Label(line, reward.displayName.ToUpperInvariant() + " UNLOCKED!", 44f * scale, MineColor, TextAnchor.MiddleCenter);
+            line.y += 44f * scale;
+            Label(line, "Pick it after your death. It lasts one life", 24f * scale, Color.white, TextAnchor.MiddleCenter);
+        }
+        else if (wasUnlocked) Label(line, reward.displayName + " is ready for your next life", 22f * scale, MineColor, TextAnchor.MiddleCenter);
+        else if (KillStreak.Kills > 0)
+            Label(line, "Kill streak: " + KillStreak.Kills + " / " + reward.killsToUnlock, 22f * scale, Color.white, TextAnchor.MiddleCenter);
     }
 
     private void DrawFeed(float scale)
@@ -86,7 +115,7 @@ public class NetHud : MonoBehaviour
         float width = 560f * scale;
         Rect area = Hud.Area;
         // На паузі середина зайнята меню
-        float left = weapons.MenuOpen ? area.xMax - width - 20f * scale : area.center.x - width / 2f;
+        float left = weapons.MenuOpen ? area.xMax - width - 20f * scale : (life.IsDead ? RespawnMenu.FreeWidth / 2f : area.center.x) - width / 2f;
         float top = weapons.MenuOpen ? area.y + 210f * scale : Screen.height * 0.38f;
         var box = new Rect(left, top, width, row * (order.Count + 2) + 24f * scale);
         Color previous = GUI.color;

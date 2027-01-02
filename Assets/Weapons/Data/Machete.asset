@@ -16,7 +16,7 @@ MonoBehaviour:
   type: 4
   mechanism: 5
   model: {fileID: 6866289980998165066, guid: 7ef6fed91d0886d469ae8c6605970654, type: 3}
-  damage: 55
+  damage: 28
   headMultiplier: 1.5
   range: 2.4
   falloffStart: 25
@@ -39,9 +39,7 @@ MonoBehaviour:
   aimFov: 65
   scoped: 0
   moveSpeedMultiplier: 1.08
-  suppressed: 0
   shotSound: {fileID: 0}
-  suppressedSound: {fileID: 0}
   mechanicsPitch: 0.85
   attachments: []
   hipPosition: {x: 0.2, y: -0.18, z: 0.36}

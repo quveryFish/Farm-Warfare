@@ -30,6 +30,7 @@ public class Pl_life : MonoBehaviour
     private Pl_weapons weapons;
     private Pl_status status;
     private Pl_ability ability;
+    private Pl_emote emote;
     private Rigidbody rb;
     private Collider capsule;
     private float timer;
@@ -43,6 +44,8 @@ public class Pl_life : MonoBehaviour
     // Середина тіла, яким воно є зараз: пригнувшись чи зменшившись, нижче
     public Vector3 Middle => capsule.bounds.center;
     public float RespawnIn => Mathf.Max(timer, 0f);
+    // Гравець ще щось вибирає, тож сам не переродиться, доки не натисне кнопку
+    public bool Waiting { get; set; }
 
     private void Awake()
     {
@@ -53,11 +56,28 @@ public class Pl_life : MonoBehaviour
         weapons = GetComponent<Pl_weapons>();
         status = GetComponent<Pl_status>();
         ability = GetComponent<Pl_ability>();
-        health.SetMax(weapons.Character.maxHealth);
+        emote = GetComponent<Pl_emote>();
         rb = GetComponent<Rigidbody>();
         capsule = GetComponent<Collider>();
         // Крізь тіла вбитих можна пройти
         capsule.excludeLayers = 1 << Ragdoll.Layer;
+        KillStreak.Reset();
+        PlayerChoice.DropReward();
+        BeginLife();
+    }
+
+    private void OnDestroy()
+    {
+        KillStreak.Reset();
+        PlayerChoice.DropReward();
+    }
+
+    private void BeginLife()
+    {
+        CharacterData character = weapons.Character;
+        health.SetMax(character.maxHealth);
+        move.CanSprint = character.canSprint;
+        KillStreak.BeginLife(character);
     }
 
     private void OnEnable()
@@ -76,17 +96,21 @@ public class Pl_life : MonoBehaviour
         timer -= Time.deltaTime;
         float back = Mathf.SmoothStep(cameraFrom, 1f, (respawnTime - timer) / cameraTime);
         look.SetThirdPerson(back, cameraHeight, cameraDistance);
-        if (timer <= 0f) Respawn();
+        if (timer <= 0f && !Waiting) Respawn();
     }
 
     private void Die()
     {
         timer = respawnTime;
+        Waiting = false;
+        // Нагорода діє лише одне життя
+        PlayerChoice.DropReward();
         // Спершу зняти ефекти, щоб тіло не лишилося прозорим
         ability.Cancel();
         status.Clear();
         // Замаскований уже дивиться від третьої особи
-        cameraFrom = disguise.IsAnimal ? 1f : 0f;
+        cameraFrom = disguise.IsAnimal || emote.IsThirdPerson ? 1f : 0f;
+        emote.Cancel();
 
         Vector3 velocity = rb.linearVelocity;
         Ragdoll body = disguise.Die();
@@ -101,16 +125,23 @@ public class Pl_life : MonoBehaviour
         rb.isKinematic = true;
     }
 
+    public void TryRespawn()
+    {
+        if (IsDead && timer <= 0f) Respawn();
+    }
+
     private void Respawn()
     {
+        weapons.LoadChoice();
+        ability.LoadChoice();
+        disguise.LoadChoice();
         look.Follow = null;
         rb.isKinematic = false;
         MoveToFreePlace();
         SetControl(true);
 
         weapons.Refill();
-        ability.Refill();
-        health.Restore();
+        BeginLife();
         disguise.Revive();
     }
 

@@ -34,16 +34,21 @@ public class WeaponModel
     private static readonly string[] MagazineVariants = { "MagExtended", "MagFast" };
 
     public readonly GameObject Root;
-    public readonly Part Bolt, Mag, Pump, Cylinder, Rounds, Shell, Trigger, Hammer;
+    public readonly Part Bolt, Mag, Pump, Cylinder, Rounds, Shell, Trigger, Hammer, Lever, Barrel, Arrow;
     // Місця для рук. MagGrip - також під барабаном револьвера, Port - вікно для набоїв
     public readonly Transform GripR, GripL, BoltGrip, Port;
 
-    private readonly Transform stockMuzzle;
+    // Тятива арбалета: де її середина, коли натягнута і коли спущена
+    private const float StringCocked = 0.08f;
+    private const float StringReleased = 0.268f;
+    private const float StringLength = 0.1f;
+    public const float StringTravel = StringReleased - StringCocked;
+
+    private readonly Transform[] strings;
     private readonly Transform stockMagGrip;
     private readonly Transform stockSight;
     private readonly Transform rail;
     private readonly Vector3 stockSightPoint;
-    private readonly Vector3 stockMuzzlePoint;
     private readonly Vector3 railPoint;
     private readonly Renderer stockMag;
     private readonly List<GameObject> mounted = new List<GameObject>();
@@ -52,18 +57,19 @@ public class WeaponModel
     private Transform reticle;
     private Vector2 lensSize;
 
+    public readonly Transform Muzzle;
+    public readonly float Length;
+
     // Залежать від поставлених модифікацій
-    public Transform Muzzle { get; private set; }
     public Transform MagGrip { get; private set; }
     public Vector3 Sight { get; private set; }
-    public float Length { get; private set; }
 
     public WeaponModel(WeaponData weapon, Transform parent)
     {
         Root = Object.Instantiate(weapon.model, parent);
-        stockMuzzle = Find("Muzzle");
-        if (stockMuzzle == null) stockMuzzle = Root.transform;
-        stockMuzzlePoint = stockMuzzle == Root.transform ? new Vector3(0f, 0f, 0.3f) : stockMuzzle.localPosition;
+        Transform muzzle = Find("Muzzle");
+        Muzzle = muzzle != null ? muzzle : Root.transform;
+        Length = muzzle != null ? muzzle.localPosition.z : 0.3f;
         Transform sight = Find("Sight");
         if (sight != null) stockSightPoint = sight.localPosition;
         stockSight = Find("StockSight");
@@ -79,6 +85,12 @@ public class WeaponModel
         Shell = FindPart("Shell");
         Trigger = FindPart("Trigger");
         Hammer = FindPart("Hammer");
+        Lever = FindPart("Lever");
+        Barrel = FindPart("Barrel");
+        Arrow = FindPart("Arrow");
+        Transform stringR = Find("StringR");
+        strings = stringR != null ? new[] { stringR, Find("StringL") } : new Transform[0];
+        SetString(1f);
 
         GripR = Find("GripR");
         GripL = Find("GripL");
@@ -90,6 +102,16 @@ public class WeaponModel
         Attach(stockMagGrip, Mag);
         Attach(BoltGrip, Bolt);
         Attach(GripL, Pump);
+        Attach(GripR, Lever);
+        // Двостволка переламується: цівка, гільзи, дуло й планка їдуть за стволами
+        if (Barrel != null)
+        {
+            Attach(Rounds.Transform, Barrel);
+            Attach(GripL, Barrel);
+            Attach(Muzzle, Barrel);
+            Attach(rail, Barrel);
+            Attach(Port, Barrel);
+        }
         Shell?.Show(false);
 
         if (Mag != null) stockMag = Mag.Transform.GetComponent<Renderer>();
@@ -120,8 +142,19 @@ public class WeaponModel
         mounted.Clear();
 
         FitSight(fitted[(int)AttachmentSlot.Sight]);
-        FitMuzzle(fitted[(int)AttachmentSlot.Muzzle]);
         FitMagazine(fitted[(int)AttachmentSlot.Magazine]);
+    }
+
+    // 0 - спущена, 1 - натягнута
+    public void SetString(float pull)
+    {
+        foreach (Transform part in strings)
+        {
+            var middle = new Vector3(0f, part.localPosition.y, Mathf.Lerp(StringReleased, StringCocked, pull));
+            Vector3 along = middle - part.localPosition;
+            part.localRotation = Quaternion.LookRotation(along);
+            part.localScale = new Vector3(1f, 1f, along.magnitude / StringLength);
+        }
     }
 
     private void FitSight(AttachmentData data)
@@ -139,15 +172,6 @@ public class WeaponModel
         if (lens != null) lensSize = lens.GetComponent<MeshFilter>().sharedMesh.bounds.extents;
     }
 
-    private void FitMuzzle(AttachmentData data)
-    {
-        Muzzle = stockMuzzle;
-        Length = stockMuzzlePoint.z;
-        if (data == null || data.model == null) return;
-
-        Muzzle = Mount(data.model, stockMuzzle).Find("Muzzle");
-        Length += Muzzle.localPosition.z;
-    }
 
     private void FitMagazine(AttachmentData data)
     {

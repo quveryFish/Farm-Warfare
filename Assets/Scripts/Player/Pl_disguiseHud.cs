@@ -10,6 +10,7 @@ public class Pl_disguiseHud : MonoBehaviour
     private Pl_disguise disguise;
     private GUIStyle style;
     private string animalKeys;
+    private string extraKeys;
 
     private void Awake()
     {
@@ -31,9 +32,11 @@ public class Pl_disguiseHud : MonoBehaviour
 
     private void ShowKeys()
     {
+        extraKeys = "[" + KeyBindings.MainKeyName(KeyBindings.Row.Emote) + "] emotes   ["
+            + KeyBindings.MainKeyName(KeyBindings.Row.Graffiti) + "] graffiti";
         animalKeys = "[1] [2] [3] or shoot - draw a weapon\n[E] eat   [V] sound   ["
             + KeyBindings.MainKeyName(KeyBindings.Row.Crouch) + "] lie down\n["
-            + KeyBindings.MainKeyName(KeyBindings.Row.Sprint) + "] sprint   [Space] jump";
+            + KeyBindings.MainKeyName(KeyBindings.Row.Sprint) + "] sprint   [Space] jump   " + extraKeys;
     }
 
     private void OnGUI()
@@ -43,8 +46,8 @@ public class Pl_disguiseHud : MonoBehaviour
         string text;
         if (disguise.IsAnimal) text = animalKeys;
         else if (!disguise.IsArmed) return;
-        else if (disguise.HideCooldown > 0f) text = "You can hide in " + Mathf.CeilToInt(disguise.HideCooldown) + " s";
-        else text = "[T] become an animal";
+        else if (disguise.HideCooldown > 0f) text = "You can hide in " + Mathf.CeilToInt(disguise.HideCooldown) + " s   " + extraKeys;
+        else text = "[T] become an animal   " + extraKeys;
 
         float scale = Screen.height / 1080f;
         style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerLeft, wordWrap = false };

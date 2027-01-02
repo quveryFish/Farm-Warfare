@@ -53,6 +53,10 @@ public class AnimalModel : MonoBehaviour
     private float airWeight;
     private float deadWeight;
     private float sayTimer;
+    private Emote shownEmote;
+    private EmotePose emotePose;
+    private float emoteTime;
+    private float emoteWeight;
 
     // Що тварина робить зараз
     public float Speed { get; set; }
@@ -62,6 +66,9 @@ public class AnimalModel : MonoBehaviour
     public bool Dead { get; set; }
     // Від 0 до 1: стає на задні лапи перед перетворенням
     public float Rear { get; set; }
+
+    public Emote Emote { get; set; }
+    public AudioClip RandomVoice => voices.Length > 0 ? voices[Random.Range(0, voices.Length)] : voice.clip;
 
     // Скільки разів подала голос. За цим числом його повторюють у мережевій грі
     public int Said { get; private set; }
@@ -81,7 +88,7 @@ public class AnimalModel : MonoBehaviour
 
     public void Say()
     {
-        if (voices.Length > 0) voice.clip = voices[Random.Range(0, voices.Length)];
+        if (voices.Length > 0) voice.clip = RandomVoice;
         voice.pitch = Random.Range(0.93f, 1.07f);
         voice.Play();
         sayTimer = 0.6f;
@@ -136,11 +143,26 @@ public class AnimalModel : MonoBehaviour
         // На бігу кроки довші, інакше лапи миготять
         phase += Speed / (stepLength * Mathf.Lerp(1f, 1.9f, running)) * 2f * Mathf.PI * dt;
 
+        UpdateEmote(dt);
         PosePose(time, running);
         PoseLegs(running);
+        if (emoteWeight > 0f) StandOnGround();
         PoseHead(time, dt);
         PoseWings(time);
         tail.localRotation = Quaternion.Euler(Mathf.Sin(time * 1.3f) * 4f, Mathf.Sin(time * 2.6f) * 16f * (1f - deadWeight), 0f);
+    }
+
+    private void UpdateEmote(float dt)
+    {
+        if (Emote != Emote.None && Emote != shownEmote)
+        {
+            shownEmote = Emote;
+            emoteTime = 0f;
+        }
+        emoteWeight = Mathf.MoveTowards(emoteWeight, Emote != Emote.None ? 1f : 0f, dt * 5f);
+        if (emoteWeight <= 0f) shownEmote = Emote.None;
+        emoteTime += dt;
+        emotePose = Emotes.Animal(shownEmote, emoteTime);
     }
 
     private void PosePose(float time, float running)
@@ -150,14 +172,36 @@ public class AnimalModel : MonoBehaviour
         float breath = Mathf.Sin(time * 1.7f) * 0.004f * (1f - deadWeight);
         float fall = Mathf.SmoothStep(0f, 1f, deadWeight);
 
+        float rear = Mathf.Max(Rear, emotePose.Rear * emoteWeight);
+
         // Птахи на ходу перевалюються з боку на бік
         float roll = IsBird ? Mathf.Sin(phase) * 5f * moveWeight : 0f;
         float rock = Mathf.Sin(phase * 2f) * 4f * running;
         // Їсти й лежати сідає на землю
-        float flying = hover * (1f - fall) * (1f - lie) * (1f - 0.85f * Mathf.SmoothStep(0f, 1f, eatWeight)) * (1f - Rear);
+        float flying = hover * (1f - fall) * (1f - lie) * (1f - 0.85f * Mathf.SmoothStep(0f, 1f, eatWeight)) * (1f - rear);
         bob = hover > 0f ? flying + Mathf.Sin(time * 2.3f) * 0.05f * flying / hover : bob;
-        pose.localPosition = new Vector3(0f, bob + breath - lieDrop * lie * (1f - fall) + halfWidth * fall + Rear * lieDrop, 0f);
-        pose.localRotation = Quaternion.Euler(rock - 62f * Rear, 0f, roll + 90f * fall);
+        pose.localPosition = new Vector3(0f, bob + breath - lieDrop * lie * (1f - fall) + halfWidth * fall + rear * lieDrop, 0f);
+        pose.localRotation = Quaternion.Euler(rock - 62f * rear, 0f, roll + 90f * fall);
+        if (emoteWeight <= 0f) return;
+        pose.localPosition += emotePose.Hips * (cameraHeight * emoteWeight);
+        pose.localRotation = Quaternion.Euler(0f, emotePose.Turn * emoteWeight, 0f) * pose.localRotation * Quaternion.Euler(emotePose.Lean * emoteWeight);
+    }
+
+    // Як не нахилилася б тварина в танці, найнижча лапа стоїть на землі. Вище - лише коли емоція підстрибує
+    private void StandOnGround()
+    {
+        if (hover > 0f) return;
+        float low = float.MaxValue;
+        foreach (Transform leg in legs) low = Mathf.Min(low, Lowest(leg, leg.GetComponent<MeshFilter>().sharedMesh.bounds));
+        // Кит лежить на череві
+        if (legs.Length == 0) low = Lowest(body.transform, body.sharedMesh.bounds);
+        pose.localPosition += Vector3.up * ((emotePose.Hips.y * cameraHeight - low) * emoteWeight);
+    }
+
+    private float Lowest(Transform part, Bounds bounds)
+    {
+        Vector3 up = part.InverseTransformDirection(transform.up);
+        return transform.InverseTransformPoint(part.TransformPoint(bounds.center)).y - Vector3.Scale(up, bounds.extents).magnitude;
     }
 
     private void PoseLegs(float running)
@@ -172,8 +216,16 @@ public class AnimalModel : MonoBehaviour
             float tucked = IsBird ? 45f : i < 2 ? -30f : 30f;
             angle = Mathf.Lerp(angle, tucked, airWeight);
             angle = Mathf.Lerp(angle, folded, Mathf.SmoothStep(0f, 1f, lieWeight));
+            angle = Mathf.Lerp(angle, DanceAngle(i), emoteWeight);
             legs[i].localRotation = legRest[i] * Quaternion.Euler(angle, 0f, 0f);
         }
+    }
+
+    private float DanceAngle(int leg)
+    {
+        bool right = leg % 2 == 0;
+        if (IsBird || leg >= 2) return right ? emotePose.StepR : emotePose.StepL;
+        return -75f * (right ? emotePose.PawR : emotePose.PawL);
     }
 
     private void PoseHead(float time, float dt)
@@ -192,7 +244,7 @@ public class AnimalModel : MonoBehaviour
         // Курка й качка на ходу хитають головою вперед-назад
         float nod = IsBird ? Mathf.Sin(phase * 2f) * 0.02f * moveWeight : 0f;
         head.localPosition = headRest + new Vector3(0f, -eatDrop * eat, nod);
-        head.localRotation = Quaternion.Euler(pitch, yaw, 0f);
+        head.localRotation = Quaternion.Slerp(Quaternion.Euler(pitch, yaw, 0f), Quaternion.Euler(emotePose.Head), emoteWeight);
     }
 
     private void PoseWings(float time)
@@ -200,7 +252,8 @@ public class AnimalModel : MonoBehaviour
         if (!IsBird) return;
         float flap = airWeight * (45f + Mathf.Sin(time * 38f) * 45f);
         if (hover > 0f) flap = Mathf.Sin(time * 70f) * 32f * (1f - lieWeight) * (1f - deadWeight);
-        wings[0].localRotation = Quaternion.Euler(0f, 0f, flap);
-        wings[1].localRotation = Quaternion.Euler(0f, 0f, -flap);
+        // У жестах PawR і PawL - нулі, і крила складені, як звичайно
+        wings[0].localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(flap, 110f * emotePose.PawR, emoteWeight));
+        wings[1].localRotation = Quaternion.Euler(0f, 0f, -Mathf.Lerp(flap, 110f * emotePose.PawL, emoteWeight));
     }
 }

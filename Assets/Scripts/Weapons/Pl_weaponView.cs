@@ -77,6 +77,15 @@ public class Pl_weaponView : MonoBehaviour
             new Key(0.42f, new Vector3(-0.12f, 0.05f, 0.24f), new Vector3(48f, 14f, -95f)),
             new Key(0.55f, new Vector3(-0.12f, 0.04f, 0.22f), new Vector3(48f, 14f, -95f)),
             new Key(1f, Vector3.zero, Vector3.zero)
+        },
+        // Вила: лише вперед
+        new[]
+        {
+            new Key(0f, Vector3.zero, Vector3.zero),
+            new Key(0.24f, new Vector3(0.02f, 0.02f, -0.18f), new Vector3(3f, 2f, 0f)),
+            new Key(0.44f, new Vector3(-0.1f, 0.07f, 0.34f), new Vector3(7f, 7f, 0f)),
+            new Key(0.56f, new Vector3(-0.1f, 0.06f, 0.3f), new Vector3(7f, 7f, 0f)),
+            new Key(1f, Vector3.zero, Vector3.zero)
         }
     };
     // Ліва рука без зброї: перед грудьми, а за набоями - на поясі за межами екрана
@@ -137,13 +146,30 @@ public class Pl_weaponView : MonoBehaviour
     private int handState;
 
     public Vector3 MuzzlePosition => active.Muzzle.position;
+    // Перезаряджається рукою після кожного пострілу, набої по одному
+    private bool Pumped => data.mechanism == WeaponMechanism.Pump || data.mechanism == WeaponMechanism.Lever;
 
     private void Awake()
     {
         body = move.GetComponent<Rigidbody>();
         eye = transform.parent;
         lastLook = eye.rotation;
+        CreateArms();
+    }
 
+    // Нове життя: інші лапи й інша зброя
+    public void Reload()
+    {
+        foreach (WeaponModel model in models.Values) Destroy(model.Root);
+        models.Clear();
+        active = null;
+        Destroy(arms);
+        CreateArms();
+        arms.SetActive(false);
+    }
+
+    private void CreateArms()
+    {
         arms = new GameObject("Arms");
         arms.transform.SetParent(eye, false);
         // Руки такі, як у вибраної тварини
@@ -203,7 +229,7 @@ public class Pl_weaponView : MonoBehaviour
         sound.Shot(data);
         shotAge = 0f;
         cylinderTarget += 60f;
-        if (data.mechanism == WeaponMechanism.Pump) StartCycle(0.1f);
+        if (Pumped) StartCycle(0.1f);
         if (data.mechanism == WeaponMechanism.BoltAction) StartCycle(0.18f);
     }
 
@@ -211,8 +237,11 @@ public class Pl_weaponView : MonoBehaviour
     {
         sound.Mechanics(sound.swing, data);
         swing = 0f;
-        attack = (attack + 1) % Attacks.Length;
+        attack = data.meleeStyle == MeleeStyle.Thrust ? 3 : (attack + 1) % (data.meleeStyle == MeleeStyle.Chop ? 2 : 3);
     }
+
+    // Удар у щось влучив
+    public void Strike() => sound.Mechanics(data.hitSound, data);
 
     private void StartCycle(float delay)
     {
@@ -259,7 +288,7 @@ public class Pl_weaponView : MonoBehaviour
             CycleSounds(before, cycle);
         }
         // Дробовик, заряджений з порожнього, треба ще пересмикнути
-        if (wasReloading && !reloading && data.mechanism == WeaponMechanism.Pump
+        if (wasReloading && !reloading && Pumped
             && weapons.ReloadedFromEmpty && weapons.Ammo > 0) StartCycle(0.12f);
         wasReloading = reloading;
 
@@ -281,7 +310,7 @@ public class Pl_weaponView : MonoBehaviour
     // Моменти звуків збігаються з рухом частин у PoseParts
     private void CycleSounds(float from, float to)
     {
-        bool pump = data.mechanism == WeaponMechanism.Pump;
+        bool pump = Pumped;
         if (Passed(from, to, pump ? 0.05f : 0.34f)) sound.Mechanics(pump ? sound.pumpBack : sound.boltBack, data);
         if (Passed(from, to, pump ? 0.5f : 0.54f)) sound.Mechanics(pump ? sound.pumpForward : sound.boltForward, data);
     }
@@ -291,9 +320,15 @@ public class Pl_weaponView : MonoBehaviour
         switch (data.mechanism)
         {
             case WeaponMechanism.Pump:
+            case WeaponMechanism.Lever:
                 if (Passed(from, to, 0.45f)) sound.Mechanics(sound.shellIn, data);
                 break;
+            case WeaponMechanism.Crossbow:
+                if (Passed(from, to, 0.41f)) sound.Mechanics(sound.boltBack, data);
+                if (Passed(from, to, 0.77f)) sound.Mechanics(sound.shellIn, data);
+                break;
             case WeaponMechanism.Revolver:
+            case WeaponMechanism.Break:
                 if (Passed(from, to, 0.1f)) sound.Mechanics(sound.cylinderOpen, data);
                 if (Passed(from, to, 0.32f)) sound.Mechanics(sound.roundsOut, data);
                 if (Passed(from, to, 0.67f)) sound.Mechanics(sound.roundsIn, data);
@@ -359,7 +394,7 @@ public class Pl_weaponView : MonoBehaviour
         Vector3 aimed = new Vector3(-active.Sight.x, -active.Sight.y, data.aimDistance - active.Sight.z);
         Vector3 position = Vector3.Lerp(data.hipPosition, aimed, aim);
         // Ніж тримаємо вістрям угору, стволи від стегна ледь повернуті до центру
-        angles = data.IsMelee ? new Vector3(-52f, -22f, 8f) : new Vector3(0f, -2f, -3f) * free;
+        angles = data.IsMelee ? data.meleeAngles : new Vector3(0f, -2f, -3f) * free;
 
         // Крок, дихання та поворот камери
         float bob = bobWeight * Mathf.Lerp(1f, 0.08f, aim) * Mathf.Lerp(1f, 1.9f, sprintWeight);
@@ -413,10 +448,23 @@ public class Pl_weaponView : MonoBehaviour
         switch (data.mechanism)
         {
             case WeaponMechanism.Pump:
+            case WeaponMechanism.Lever:
                 // Перевернута до гравця, кожен набій трохи підштовхує її
                 position += new Vector3(-0.08f, 0.05f, -0.04f) * weight;
                 angles += new Vector3(-16f, 14f, -38f) * weight;
                 position.y += Window(t, 0.4f, 0.52f, 0.55f, 0.75f) * 0.012f;
+                break;
+            case WeaponMechanism.Break:
+                // Стволи падають униз, тож казенник відкривається просто перед очима
+                position += new Vector3(-0.07f, 0.02f, 0f) * weight;
+                angles += new Vector3(-6f, 10f, -14f) * weight;
+                angles.x -= Window(t, 0.2f, 0.28f, 0.36f, 0.48f) * 16f;
+                angles.x -= Window(t, 0.76f, 0.83f, 0.85f, 0.95f) * 7f;
+                break;
+            case WeaponMechanism.Crossbow:
+                position += new Vector3(-0.1f, 0.03f, 0.02f) * weight;
+                angles += new Vector3(14f, 6f, -10f) * weight;
+                position.z -= Window(t, 0.2f, 0.4f, 0.43f, 0.52f) * 0.03f;
                 break;
             case WeaponMechanism.Revolver:
                 position += new Vector3(-0.06f, 0.05f, -0.03f) * weight;
@@ -446,11 +494,11 @@ public class Pl_weaponView : MonoBehaviour
     {
         if (cycle >= 1f || cycleDelay > 0f) return;
         float look = Mathf.Lerp(0.25f, 1f, free);
-        if (data.mechanism == WeaponMechanism.Pump)
+        if (Pumped)
         {
             float pull = PumpPull;
             position.z -= pull * 0.02f * look;
-            angles += new Vector3(3f, 0f, 6f) * (pull * look);
+            angles += (data.mechanism == WeaponMechanism.Lever ? new Vector3(-7f, 2f, -5f) : new Vector3(3f, 0f, 6f)) * (pull * look);
         }
         else
         {
@@ -488,6 +536,9 @@ public class Pl_weaponView : MonoBehaviour
         active.Trigger?.Set(Vector3.zero, new Vector3(melee ? 0f : TriggerPull * 18f, 0f, 0f));
         active.Hammer?.Set(Vector3.zero, new Vector3(Window(shotAge, 0f, 0.02f, 0.05f, 0.2f) * 35f, 0f, 0f));
         active.Pump?.Set(Vector3.back * (0.085f * PumpPull), Vector3.zero);
+        active.Lever?.Set(Vector3.zero, new Vector3(-50f * PumpPull, 0f, 0f));
+        active.Barrel?.Set(Vector3.zero, new Vector3(reloading ? 36f * Window(t, 0.08f, 0.19f, 0.78f, 0.86f) : 0f, 0f, 0f));
+        if (data.mechanism == WeaponMechanism.Crossbow) active.SetString(StringPull(reloading, t));
 
         // Затвор
         float pull = data.mechanism == WeaponMechanism.BoltAction ? 0f : shot;
@@ -499,7 +550,7 @@ public class Pl_weaponView : MonoBehaviour
             turn = Window(c, 0.22f, 0.34f, 0.66f, 0.78f);
             pull = Window(c, 0.34f, 0.48f, 0.52f, 0.66f);
         }
-        else if (data.mechanism == WeaponMechanism.Pump) pull = PumpPull;
+        else if (Pumped) pull = PumpPull;
         else pull = Mathf.Max(pull, RackPull(t));
 
         if (data.mechanism == WeaponMechanism.Pistol)
@@ -530,6 +581,13 @@ public class Pl_weaponView : MonoBehaviour
         }
     }
 
+    // Без стріли тятива спущена, доки її не натягне рука
+    private float StringPull(bool reloading, float t)
+    {
+        if (!reloading) return weapons.Ammo > 0 ? 1f : 0f;
+        return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.2f, 0.42f, t));
+    }
+
     private float TriggerPull => Window(shotAge, 0f, 0.015f, 0.06f, 0.13f);
 
     private void PoseHands(float t, float dt)
@@ -549,7 +607,7 @@ public class Pl_weaponView : MonoBehaviour
         Pose support = active.GripL != null ? Local(active.GripL) : GuardHand;
         Pose leftTarget = support;
         float rightCurl = 1f;
-        float leftCurl = active.GripL != null ? 0.78f : 1.3f;
+        float leftCurl = active.GripL == null ? 1.3f : data.IsMelee ? 1f : 0.78f;
         float onTrigger = data.IsMelee ? 0f : 1f;
 
         // Затвор пересмикує рука з того боку, де ручка
@@ -575,7 +633,7 @@ public class Pl_weaponView : MonoBehaviour
         float joined = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 0.95f, weapons.EquipProgress));
         leftTarget = Mix(PouchHand, leftTarget, joined);
         // Під час удару ножем ліва рука відходить, щоб не заступати
-        if (data.IsMelee)
+        if (data.IsMelee && active.GripL == null)
         {
             leftTarget.position += new Vector3(-0.05f, -0.07f, -0.06f) * Window(swing, 0f, 0.2f, 0.6f, 1f);
             leftTarget.position += new Vector3(0f, Mathf.Sin(bobPhase) * 0.02f * bobWeight, 0f);
@@ -588,13 +646,30 @@ public class Pl_weaponView : MonoBehaviour
 
     private void ReloadHand(float t, ref Pose target, ref float curl)
     {
-        if (data.mechanism == WeaponMechanism.Pump)
+        if (Pumped)
         {
             // З пояса до вікна, проштовхнути набій, назад на пояс
             Pose port = Local(active.Port);
             port.position += transform.localRotation * Vector3.forward * (0.03f * Window(t, 0.42f, 0.56f, 0.6f, 0.8f));
             target = Mix(PouchHand, port, Window(t, 0f, 0.4f, 0.62f, 1f));
             curl = 0.7f;
+        }
+        else if (data.mechanism == WeaponMechanism.Break)
+        {
+            // Цівка ламає стволи, далі по набої, вкласти їх і закрити
+            target = Mix(target, PouchHand, Window(t, 0.28f, 0.42f, 0.5f, 0.66f));
+            target = Mix(target, Local(active.Port), Window(t, 0.5f, 0.62f, 0.72f, 0.8f));
+            curl = 0.7f;
+        }
+        else if (data.mechanism == WeaponMechanism.Crossbow)
+        {
+            // Відтягнути тятиву, взяти стрілу, покласти в жолоб
+            Pose hook = Local(active.Port);
+            hook.position += transform.localRotation * Vector3.forward * (WeaponModel.StringTravel * (1f - StringPull(true, t)));
+            target = Mix(target, hook, Window(t, 0.06f, 0.2f, 0.44f, 0.54f));
+            target = Mix(target, PouchHand, Window(t, 0.46f, 0.57f, 0.6f, 0.74f));
+            target = Mix(target, Local(active.Port), Window(t, 0.62f, 0.75f, 0.82f, 0.95f));
+            curl = 0.75f;
         }
         else if (data.mechanism == WeaponMechanism.Revolver)
         {
@@ -620,6 +695,15 @@ public class Pl_weaponView : MonoBehaviour
             bool carried = reloading && t < 0.58f;
             active.Shell.Show(carried);
             if (carried) active.Shell.Transform.position = eye.TransformPoint(left.Pose.position);
+        }
+
+        if (active.Arrow != null)
+        {
+            active.Arrow.Set(Vector3.zero, Vector3.zero);
+            active.Arrow.Show(reloading ? t > 0.56f : weapons.Ammo > 0);
+            if (reloading)
+                active.Arrow.Transform.position = Vector3.Lerp(eye.TransformPoint(left.Pose.position),
+                    active.Arrow.RestWorld, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.68f, 0.78f, t)));
         }
 
         if (active.Rounds == null) return;

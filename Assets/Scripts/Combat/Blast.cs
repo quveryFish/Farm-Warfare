@@ -44,6 +44,20 @@ public static class Blast
         return targets;
     }
 
+    // Шкода від вибуху, найбільша в центрі. Повертає, скільки її отримали всі разом
+    public static float Hurt(Vector3 center, float radius, float damage, float edgeDamage, Health except, out bool killed)
+    {
+        float total = 0f;
+        killed = false;
+        foreach (Target target in Find(center, radius, except))
+        {
+            float part = damage * Mathf.Lerp(1f, edgeDamage, target.Distance / radius);
+            total += part * (1f - target.Health.Absorb);
+            killed |= target.Health.TakeDamage(part, target.Point, (target.Point - center).normalized);
+        }
+        return total;
+    }
+
     // Той, хто найближче до прицілу. Невидимих не помічає
     public static bool FindAimed(Ray aim, float range, float angle, Health except, out Target best)
     {

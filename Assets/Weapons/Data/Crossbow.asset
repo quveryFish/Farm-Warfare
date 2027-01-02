@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b4239b7643772a43803e8b0edbf2a88, type: 3}
+  m_Name: Crossbow
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  displayName: Crossbow
+  type: 5
+  mechanism: 8
+  model: {fileID: 7931424385404682347, guid: c78ba3dd0f0097a4aa23c802adeda66c, type: 3}
+  damage: 40
+  headMultiplier: 1.5
+  range: 200
+  falloffStart: 200
+  falloffEnd: 200
+  minDamageFactor: 1
+  automatic: 0
+  roundsPerMinute: 120
+  pellets: 1
+  burst: 1
+  burstPause: 0.2
+  quiet: 1
+  projectile: {fileID: 919132149155446097, guid: 51c252adb05c5de49a044496c633f81e, type: 3}
+  projectileSpeed: 65
+  projectileGravity: 9
+  blastRadius: 0
+  edgeDamage: 0.3
+  explosion: {fileID: 0}
+  effects: {fileID: 0}
+  meleeStyle: 0
+  meleeAngles: {x: -52, y: -22, z: 8}
+  hitSound: {fileID: 0}
+  hipSpread: 2
+  aimSpread: 0
+  moveSpread: 1.5
+  recoilUp: 1
+  recoilSide: 0.2
+  magazineSize: 1
+  reserveAmmo: 5
+  reloadTime: 1.9
+  reloadOneByOne: 0
+  equipTime: 0.5
+  aimTime: 0.22
+  aimFov: 55
+  scoped: 0
+  moveSpeedMultiplier: 1
+  shotSound: {fileID: 8300000, guid: 37a06e3502a9f48449d840dd7917f04a, type: 3}
+  mechanicsPitch: 1.15
+  attachments:
+  - {fileID: 11400000, guid: ca6fd1f5386405a40b7186894bb05ef8, type: 2}
+  - {fileID: 11400000, guid: f4b17c3143f58f241ac9e9c1474fe5e7, type: 2}
+  - {fileID: 11400000, guid: ec0986dcea5cefd4888d2848d236cd05, type: 2}
+  - {fileID: 11400000, guid: 5b5d58cd00d74104d9001e72fdcbc7fc, type: 2}
+  hipPosition: {x: 0.2, y: -0.22, z: 0.4}
+  aimDistance: 0.25

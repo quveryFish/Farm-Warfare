@@ -42,6 +42,7 @@ public class Pl_touchControls : MonoBehaviour
     private Pl_disguise disguise;
     private Pl_weapons weapons;
     private Pl_life life;
+    private Pl_emote emote;
     private TouchPad pad;
     private TouchPadState sent;
     private Vector2 stickOrigin;
@@ -50,7 +51,7 @@ public class Pl_touchControls : MonoBehaviour
     private bool crouching;
     private float slideTimer;
 
-    public bool Active => !look.MenuOpen;
+    public bool Active => !look.MenuOpen && !look.CursorFree;
     public bool Sprinting { get; private set; }
     public bool StickHeld { get; private set; }
     public float StickSize => StickRadius * Hud.Scale;
@@ -67,6 +68,7 @@ public class Pl_touchControls : MonoBehaviour
         disguise = GetComponent<Pl_disguise>();
         weapons = GetComponent<Pl_weapons>();
         life = GetComponent<Pl_life>();
+        emote = GetComponent<Pl_emote>();
         if (!TouchInput.Enabled) enabled = false;
     }
 
@@ -137,6 +139,8 @@ public class Pl_touchControls : MonoBehaviour
             case TouchButton.Weapon1: return At(Corner.Bottom, -115f, 108f, 46f, out radius);
             case TouchButton.Weapon2: return At(Corner.Bottom, 0f, 108f, 46f, out radius);
             case TouchButton.Weapon3: return At(Corner.Bottom, 115f, 108f, 46f, out radius);
+            case TouchButton.Emote: return At(Corner.Left, 175f, 70f, 44f, out radius);
+            case TouchButton.Graffiti: return At(Corner.Left, 280f, 70f, 44f, out radius);
             default: return At(Corner.Left, 70f, 70f, 44f, out radius);
         }
     }
@@ -178,6 +182,11 @@ public class Pl_touchControls : MonoBehaviour
             {
                 // Пальці, що лежали на екрані ще з меню, пропускаємо
                 if (touch.phase != TouchPhase.Began) continue;
+                if (emote.WheelOpen)
+                {
+                    emote.Tap(position);
+                    continue;
+                }
                 finger = new Finger { Id = touch.touchId, Role = FindRole(position), Last = position };
                 fingers.Add(finger);
                 if (finger.Role == Stick) stickOrigin = position;

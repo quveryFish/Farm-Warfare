@@ -25,7 +25,7 @@ recipes = []        # (матеріал, функція розмальовки, 
 
 FEATHERS = ("Chicken_Feather", "Chicken_Tip", "Duck_Body", "Duck_Breast", "Duck_White", "Duck_Blue", "Duck_Head",
             "Turkey_Body", "Turkey_Tip", "Turkey_White", "Goose_White", "Goose_Grey", "Rooster_Body", "Rooster_Neck", "Rooster_Tail")
-SKIN = ("Pig_Skin", "Pig_Light", "Cow_Nose", "Cat_Pink", "Chicken_Comb", "Turkey_Skin", "Hole")
+SKIN = ("Pig_Skin", "Pig_Light", "Cow_Nose", "Cat_Pink", "Chicken_Comb", "Turkey_Skin", "Hole", "Whale_Skin", "Whale_Belly", "Whale_Groove")
 HARD = ("Pig_Hoof", "Horse_Hoof", "Cow_Hoof", "Cow_Horn", "Beak", "Claw", "Gold", "Hedgehog_Quill", "Hedgehog_Tip", "Bee_Wing")
 WOOL = ("Sheep_Wool", "Dirt")
 SMALL = ("Cat", "Rabbit", "Mouse", "Hedgehog", "Skunk", "Bee")
@@ -292,6 +292,14 @@ def skin(base, p, name):
         height = height + bristle * 0.8
     if name in ("Cow_Nose", "Cat_Pink", "Pig_Light"):
         smoothness = smoothness + 0.12
+    if name.startswith("Whale"):
+        # Волога гладка шкіра зі світлими рубцями
+        scar = smooth(0.985, 1.0, 1 - np.abs(fbm3(p * np.array([5, 9, 3]), 2, 58)) * 0.6) * smooth(0.1, 0.5, noise3(p * 7, 56))
+        color = color * (1 - scar * 0.25)[:, None] + scar[:, None] * 0.10
+        smoothness = smoothness + 0.26
+        height = height * 0.5
+        if name == "Whale_Groove":
+            height = height - 1.2
     return color, smoothness, height
 
 

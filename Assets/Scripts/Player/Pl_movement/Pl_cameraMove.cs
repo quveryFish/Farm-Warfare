@@ -64,6 +64,8 @@ public class Pl_cameraMove : MonoBehaviour
     private float orbitDistance;
     private float shownDistance;
     private float eyeVelocity;
+    private bool bodyHeld;
+    private float heldYaw;
 
     // Горизонтальний напрямок погляду, відносно нього рухається гравець
     public float Yaw { get; private set; }
@@ -73,8 +75,14 @@ public class Pl_cameraMove : MonoBehaviour
     public Rigidbody Follow { get; set; }
     // Відкрите меню: курсор вільний, а кліки не захоплюють його назад
     public bool MenuOpen { get; private set; }
+    // Після смерті курсор вибирає персонажа та зброю
+    public bool CursorFree { get; private set; }
+    // Миша вибирає емоцію, а погляд стоїть
+    public bool WheelOpen { get; set; }
+    // Куди повернуте тіло. Під час емоції камера крутиться довкола, а тіло стоїть
+    public float BodyYaw => bodyHeld ? heldYaw : Yaw;
     // Чи керує гравець персонажем. На телефоні курсора немає, там вистачає закритого меню
-    public bool HasControl => !MenuOpen && (TouchInput.Enabled || Cursor.lockState == CursorLockMode.Locked);
+    public bool HasControl => !MenuOpen && !CursorFree && !WheelOpen && (TouchInput.Enabled || Cursor.lockState == CursorLockMode.Locked);
 
     private void Awake()
     {
@@ -141,7 +149,20 @@ public class Pl_cameraMove : MonoBehaviour
     public void SetMenuOpen(bool open)
     {
         MenuOpen = open;
-        SetCursorLocked(!open);
+        SetCursorLocked(!open && !CursorFree);
+    }
+
+    public void SetCursorFree(bool free)
+    {
+        if (CursorFree == free) return;
+        CursorFree = free;
+        SetCursorLocked(!free && !MenuOpen);
+    }
+
+    public void HoldBody(bool hold)
+    {
+        if (hold && !bodyHeld) heldYaw = Yaw;
+        bodyHeld = hold;
     }
 
     private void UpdateLook()
@@ -197,7 +218,7 @@ public class Pl_cameraMove : MonoBehaviour
         float roll = vault.IsVaulting ? Mathf.Sin(vault.Progress * Mathf.PI) * vaultTilt : 0f;
         Pitch = Mathf.Clamp(pitch - recoil.y, -maxPitch, maxPitch);
         transform.localRotation = Quaternion.Euler(Pitch, Yaw + recoil.x, roll);
-        model.localRotation = Quaternion.Euler(0f, Yaw, 0f);
+        model.localRotation = Quaternion.Euler(0f, BodyYaw, 0f);
     }
 
     private void UpdatePosition()
@@ -250,7 +271,7 @@ public class Pl_cameraMove : MonoBehaviour
     // Клік у вікно гри захоплює курсор. Esc відкриває PauseMenu, а воно курсор відпускає
     private void UpdateCursor()
     {
-        if (MenuOpen || TouchInput.Enabled) return;
+        if (MenuOpen || CursorFree || TouchInput.Enabled) return;
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             SetCursorLocked(true);
     }

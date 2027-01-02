@@ -26,15 +26,7 @@ public class EggGrenade : ThrownShape
 
     private void Hurt(Vector3 point)
     {
-        float total = 0f;
-        bool killed = false;
-        foreach (Blast.Target target in Blast.Find(point, data.radius, owner != null ? owner.Health : null))
-        {
-            float damage = data.damage * Mathf.Lerp(1f, data.edgeDamage, target.Distance / data.radius);
-            total += damage * (1f - target.Health.Absorb);
-            Vector3 away = (target.Point - point).normalized;
-            killed |= target.Health.TakeDamage(damage, target.Point, away);
-        }
+        float total = Blast.Hurt(point, data.radius, data.damage, data.edgeDamage, owner != null ? owner.Health : null, out bool killed);
         if (owner != null && total > 0f) owner.ReportHit(total, killed);
     }
 

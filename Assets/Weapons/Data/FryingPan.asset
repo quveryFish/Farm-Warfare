@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b4239b7643772a43803e8b0edbf2a88, type: 3}
+  m_Name: FryingPan
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  displayName: Frying Pan
+  type: 4
+  mechanism: 5
+  model: {fileID: 1381703674705917213, guid: 6ffa48880f693fa44a24a38e8026cd37, type: 3}
+  damage: 15
+  headMultiplier: 1.5
+  range: 1.9
+  falloffStart: 25
+  falloffEnd: 60
+  minDamageFactor: 0.5
+  automatic: 0
+  roundsPerMinute: 140
+  pellets: 1
+  burst: 1
+  burstPause: 0.2
+  quiet: 0
+  projectile: {fileID: 0}
+  projectileSpeed: 60
+  projectileGravity: 9
+  blastRadius: 0
+  edgeDamage: 0.3
+  explosion: {fileID: 0}
+  effects: {fileID: 0}
+  meleeStyle: 1
+  meleeAngles: {x: -52, y: -22, z: 8}
+  hitSound: {fileID: 8300000, guid: 3c246b930a27e164fb664155f3538fdc, type: 3}
+  hipSpread: 2.5
+  aimSpread: 0.2
+  moveSpread: 2
+  recoilUp: 0.5
+  recoilSide: 0.2
+  magazineSize: 30
+  reserveAmmo: 120
+  reloadTime: 2.2
+  reloadOneByOne: 0
+  equipTime: 0.25
+  aimTime: 0.2
+  aimFov: 65
+  scoped: 0
+  moveSpeedMultiplier: 1.1
+  shotSound: {fileID: 0}
+  mechanicsPitch: 1
+  attachments: []
+  hipPosition: {x: 0.2, y: -0.18, z: 0.36}
+  aimDistance: 0.25

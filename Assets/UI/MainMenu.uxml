@@ -4,9 +4,10 @@
         <ui:VisualElement class="nav">
             <ui:Label text="FARM WARFARE" class="title" />
             <ui:Button name="playButton" text="Play" class="nav-button play" />
-            <ui:Button name="onlineButton" text="Online" class="nav-button" />
+            <ui:Button name="onlineButton" text="With friends" class="nav-button" />
             <ui:Button name="characterButton" text="Character" class="nav-button" />
             <ui:Button name="weaponButton" text="Weapons" class="nav-button" />
+            <ui:Button name="graffitiButton" text="Graffiti" class="nav-button" />
             <ui:Button name="settingsButton" text="Settings" class="nav-button" />
             <ui:VisualElement class="spacer" />
             <ui:Button name="quitButton" text="Quit" class="nav-button" />
@@ -34,15 +35,21 @@
                 <ui:VisualElement name="mods" />
                 <ui:VisualElement name="stats" class="stats" />
             </ui:ScrollView>
+            <ui:VisualElement name="graffitiPage" class="page hidden">
+                <ui:Label text="Your graffiti" class="heading" />
+                <ui:VisualElement name="graffitiImages" class="row" />
+                <ui:Label text="Colour" class="section" />
+                <ui:VisualElement name="graffitiColors" class="row" />
+                <ui:Label text="Spray it in the game on any wall or on the ground. Other players see it too." class="online-note" />
+            </ui:VisualElement>
             <ui:Instance name="settingsPage" template="Settings" class="page hidden" />
             <ui:VisualElement name="onlinePage" class="page hidden">
-                <ui:Label text="Play online" class="heading" />
+                <ui:Label text="Play with friends" class="heading" />
                 <ui:VisualElement class="setting">
                     <ui:Label text="Your name" class="setting-name" />
                     <ui:TextField name="nameField" class="field" />
                 </ui:VisualElement>
-                <ui:Button name="quickButton" text="Quick join" class="nav-button online-button play" />
-                <ui:Button name="createButton" text="Create a game" class="nav-button online-button" />
+                <ui:Button name="createButton" text="Create a game" class="nav-button online-button play" />
                 <ui:Label text="Join a friend" class="section" />
                 <ui:VisualElement class="setting">
                     <ui:Label text="Game code" class="setting-name" />

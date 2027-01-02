@@ -15,13 +15,13 @@ from mathutils.kdtree import KDTree
 SEPARATE = ("Eye_Iris", "Eye_White", "Eye_Glint", "Eye_Dark", "Pig_Hoof", "Horse_Hoof", "Cow_Hoof", "Cow_Horn", "Beak", "Claw", "Gold",
             "Hedgehog_Quill", "Hedgehog_Tip", "Bee_Wing", "Dog_Collar", "Yard_Hay", "Hole", "Dirt")
 ROUNDED = ("Pig_Hoof", "Horse_Hoof", "Cow_Hoof", "Cow_Horn", "Beak", "Claw", "Dog_Collar", "Yard_Hay", "Gold")
-NO_COAT = SEPARATE + ("Pig_Light", "Cow_Nose", "Cat_Pink", "Chicken_Comb", "Turkey_Skin", "Sheep_Wool")
+NO_COAT = SEPARATE + ("Whale_Skin", "Whale_Belly", "Whale_Groove", "Pig_Light", "Cow_Nose", "Cat_Pink", "Chicken_Comb", "Turkey_Skin", "Sheep_Wool")
 
 # Довжина шерсті відносно звичайної
 COAT = {"Pig": 0.35, "Horse": 0.45, "Cow": 0.55, "Bull": 0.65, "Goat": 1.1, "Dog": 0.9, "Cat": 0.8, "Fox": 1.2, "Skunk": 1.2,
         "Rabbit": 0.95, "Mouse": 0.7, "Hedgehog": 0.75, "Bee": 0.8, "Sheep": 0.35}
 # Гола шкіра: без пасом, зате детальніша сітка
-SLEEK = ("Pig",)
+SLEEK = ("Pig", "Whale")
 # Коротка шерсть щільно прилягає
 SHORT = ("Horse", "Cow", "Bull", "Sheep", "Mouse")
 PLUMED = ("Chicken", "Duck", "Turkey", "Goose", "Rooster")
@@ -41,6 +41,7 @@ MOUTHS = {
     "Fox": [(0, 1.255, 0.355), (0, 1.245, 0.35), (0.02, 1.240, 0.32), (0.035, 1.235, 0.26), (0.06, 1.24, 0.20)],
     "Mouse": [(0, 0.915, 0.275), (0.02, 0.905, 0.25), (0.045, 0.905, 0.20)],
     "Bull": [(0, 1.455, 0.35), (0.06, 1.44, 0.33), (0.12, 1.455, 0.28)],
+    "Whale": [(0, 1.345, 0.47), (0.09, 1.335, 0.46), (0.165, 1.345, 0.40), (0.205, 1.36, 0.36)],
     "Skunk": [(0, 1.115, 0.30), (0.02, 1.10, 0.28), (0.045, 1.095, 0.23)],
     "Bee": [(0, 1.075, 0.19), (0.04, 1.085, 0.18), (0.075, 1.11, 0.16)],
     "Chicken": [(0.045, 1.145, 0.17), (0.02, 1.14, 0.23), (0, 1.135, 0.265)],

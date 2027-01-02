@@ -14,6 +14,7 @@ public class Pl_ability : MonoBehaviour
     [SerializeField] private Pl_cameraMove look;
 
     private Pl_vault vault;
+    private Pl_emote emote;
     private Collider capsule;
     private AudioSource voice;
     private InputAction useAction;
@@ -48,15 +49,21 @@ public class Pl_ability : MonoBehaviour
         Disguise = GetComponent<Pl_disguise>();
         Weapons = GetComponent<Pl_weapons>();
         vault = GetComponent<Pl_vault>();
+        emote = GetComponent<Pl_emote>();
         capsule = GetComponent<Collider>();
         voice = GetComponent<AudioSource>();
         Move = GetComponent<Pl_move>();
         Status = GetComponent<Pl_status>();
         Health = GetComponent<Health>();
         Body = GetComponent<Rigidbody>();
-        Data = Weapons.Character.ability;
         Health.Reflected += amount => ReportHit(amount, false);
         useAction = inputActions.FindAction("Player/Ability", true);
+        LoadChoice();
+    }
+
+    public void LoadChoice()
+    {
+        Data = Weapons.Character.ability;
         Refill();
     }
 
@@ -92,7 +99,7 @@ public class Pl_ability : MonoBehaviour
         }
 
         bool ready = look.HasControl && !Health.IsDead && !Status.IsStunned
-            && !vault.IsVaulting && (Disguise.IsAnimal || Disguise.IsArmed);
+            && !vault.IsVaulting && !emote.IsActive && (Disguise.IsAnimal || Disguise.IsArmed);
         if (ready && Charges > 0 && !IsActive && useAction.WasPressedThisFrame()) Use();
     }
 

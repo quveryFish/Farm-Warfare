@@ -13,13 +13,13 @@ public class Pl_weapons : MonoBehaviour
     private const float AttackBufferTime = 0.12f;
     // На якій відстані постріл лякає тварин
     public const float ShotScareRadius = 22f;
-    public const float SuppressedScareRadius = 6f;
 
     // Набої пам'ятаються окремо для кожної зброї
     private class Slot
     {
         // Копія ассета, в якій характеристики вже враховують модифікації
         public WeaponData Data;
+        public WeaponData Stock;
         public AttachmentData[] Fitted;
         public int Ammo;
         public int Reserve;
@@ -47,16 +47,28 @@ public class Pl_weapons : MonoBehaviour
     private InputAction previousAction;
     private readonly InputAction[] slotActions = new InputAction[PlayerChoice.WeaponSlots];
 
+    private CharacterData character;
     private Slot[] slots;
     private int current;
     private float cooldown;
     private float equipTimer;
     private float reloadTimer;
     private float attackBuffer;
+    // Скільки пострілів черги ще лишилося
+    private int burstLeft;
     private bool locked;
 
     public WeaponData Weapon => slots[current].Data;
-    public CharacterData Character => PlayerChoice.Character(catalog);
+    public GameCatalog Catalog => catalog;
+    // Ким гравець є в цьому житті. Вибір у меню після смерті діє з наступного
+    public CharacterData Character
+    {
+        get
+        {
+            if (character == null) character = PlayerChoice.Character(catalog);
+            return character;
+        }
+    }
     public bool MenuOpen => look.MenuOpen;
     public int Ammo => slots[current].Ammo;
     public int Reserve => slots[current].Reserve;
@@ -137,6 +149,21 @@ public class Pl_weapons : MonoBehaviour
         for (int i = 0; i < slotActions.Length; i++)
             slotActions[i] = inputActions.FindAction("Player/Weapon" + (i + 1), true);
 
+        CreateSlots();
+    }
+
+    // Нове життя: гравець міг вибрати іншого персонажа та іншу зброю
+    public void LoadChoice()
+    {
+        character = PlayerChoice.Character(catalog);
+        DestroySlots();
+        CreateSlots();
+        current = 0;
+        view.Reload();
+    }
+
+    private void CreateSlots()
+    {
         slots = new Slot[PlayerChoice.WeaponSlots];
         for (int i = 0; i < slots.Length; i++)
         {
@@ -145,11 +172,16 @@ public class Pl_weapons : MonoBehaviour
             WeaponData copy = Instantiate(stock);
             copy.name = stock.name;
             copy.ApplyAttachments(stock, fitted);
-            slots[i] = new Slot { Data = copy, Fitted = fitted, Ammo = copy.magazineSize, Reserve = copy.reserveAmmo };
+            slots[i] = new Slot { Data = copy, Stock = stock, Fitted = fitted, Ammo = copy.magazineSize, Reserve = copy.reserveAmmo };
         }
     }
 
     private void OnDestroy()
+    {
+        DestroySlots();
+    }
+
+    private void DestroySlots()
     {
         foreach (Slot slot in slots) Destroy(slot.Data);
     }
@@ -206,6 +238,21 @@ public class Pl_weapons : MonoBehaviour
     public void ReportHit(float damage, bool killed)
     {
         HitLanded?.Invoke(damage, false, killed);
+    }
+
+    public void ProjectileHit(WeaponData data, Collider target, Vector3 point, Vector3 direction, float boost)
+    {
+        float total = 0f;
+        bool head = false;
+        bool killed = false;
+        ApplyDamage(target, point, direction, data.damage * boost, data.headMultiplier, ref total, ref head, ref killed);
+        if (total > 0f) HitLanded?.Invoke(total, head, killed);
+    }
+
+    public void ExplodeHit(WeaponData data, Vector3 point, float boost)
+    {
+        float total = Blast.Hurt(point, data.blastRadius, data.damage * boost, data.edgeDamage, GetComponent<Health>(), out bool killed);
+        if (total > 0f) HitLanded?.Invoke(total, false, killed);
     }
 
     private void OnEnable()
@@ -273,6 +320,7 @@ public class Pl_weapons : MonoBehaviour
         AimProgress = 0f;
         cooldown = 0f;
         attackBuffer = 0f;
+        burstLeft = 0;
         equipTimer = Weapon.equipTime;
         view.Show(Weapon, slots[current].Fitted);
     }
@@ -286,7 +334,9 @@ public class Pl_weapons : MonoBehaviour
 
     private void UpdateReload(bool active, float dt)
     {
-        if (active && reloadAction.WasPressedThisFrame()) StartReload();
+        // Арбалет після пострілу одразу натягують знову
+        bool spent = Weapon.mechanism == WeaponMechanism.Crossbow && slots[current].Ammo <= 0 && cooldown <= 0f;
+        if (active && (spent || reloadAction.WasPressedThisFrame())) StartReload();
         if (!IsReloading) return;
 
         reloadTimer -= dt;
@@ -329,7 +379,7 @@ public class Pl_weapons : MonoBehaviour
         WeaponData data = Weapon;
         Slot slot = slots[current];
 
-        bool wantsAttack = data.automatic ? attackHeld : attackBuffer > 0f;
+        bool wantsAttack = attackBuffer > 0f || burstLeft > 0 || (data.automatic && attackHeld);
         if (!wantsAttack) return;
 
         if (data.IsMelee)
@@ -343,6 +393,7 @@ public class Pl_weapons : MonoBehaviour
 
         if (slot.Ammo <= 0)
         {
+            burstLeft = 0;
             StartReload();
             return;
         }
@@ -360,6 +411,11 @@ public class Pl_weapons : MonoBehaviour
             cooldown += data.SecondsPerShot;
             attackBuffer = 0f;
             slot.Ammo--;
+            if (data.burst > 1)
+            {
+                if (burstLeft == 0) burstLeft = data.burst;
+                if (--burstLeft == 0) cooldown += data.burstPause;
+            }
             Shoot();
             if (!data.automatic) break;
         }
@@ -370,12 +426,39 @@ public class Pl_weapons : MonoBehaviour
         LastAttackTime = Time.time;
         WeaponData data = Weapon;
         Transform eye = look.transform;
-        AnimalNpc.ScareAround(eye.position, data.suppressed ? SuppressedScareRadius : ShotScareRadius);
+        if (!data.quiet) AnimalNpc.ScareAround(eye.position, ShotScareRadius);
         // В оптиці моделі не видно, тож куля летить з-під прицілу і спалах не засліплює
         bool throughScope = data.scoped && AimProgress > 0.9f;
         Vector3 muzzle = throughScope ? eye.position + eye.forward - eye.up * 0.1f : view.MuzzlePosition;
         float spread = Mathf.Tan(Spread * Mathf.Deg2Rad);
 
+        if (data.projectile != null) ShootProjectile(data, SpreadDirection(eye, spread), muzzle);
+        else ShootBullets(data, eye, spread, muzzle);
+
+        if (!throughScope && !data.quiet) effects.ShowFlash(muzzle);
+        view.Kick();
+        float control = Mathf.Lerp(1f, 0.75f, AimProgress);
+        look.AddRecoil(data.recoilUp * control,
+            UnityEngine.Random.Range(-data.recoilSide, data.recoilSide) * control);
+    }
+
+    private static Vector3 SpreadDirection(Transform eye, float spread)
+    {
+        Vector2 offset = UnityEngine.Random.insideUnitCircle * spread;
+        return (eye.forward + eye.right * offset.x + eye.up * offset.y).normalized;
+    }
+
+    private void ShootProjectile(WeaponData data, Vector3 direction, Vector3 muzzle)
+    {
+        Vector3 from = look.transform.position;
+        Vector3 velocity = direction * data.projectileSpeed;
+        Projectile.Launch(slots[current].Stock, this, rb, from, velocity, muzzle, DamageBoost);
+        // Інші гравці повторять цей політ самі
+        Fired?.Invoke(new[] { from, velocity });
+    }
+
+    private void ShootBullets(WeaponData data, Transform eye, float spread, Vector3 muzzle)
+    {
         float totalDamage = 0f;
         bool anyHead = false;
         bool killed = false;
@@ -383,31 +466,26 @@ public class Pl_weapons : MonoBehaviour
 
         for (int i = 0; i < data.pellets; i++)
         {
-            Vector2 offset = UnityEngine.Random.insideUnitCircle * spread;
-            Vector3 direction = (eye.forward + eye.right * offset.x + eye.up * offset.y).normalized;
+            Vector3 direction = SpreadDirection(eye, spread);
 
             if (!CastRay(eye.position, direction, data.range, out RaycastHit hit))
             {
                 ends[i] = eye.position + direction * data.range;
-                if (!data.suppressed) effects.ShowTracer(muzzle, ends[i]);
+                effects.ShowTracer(muzzle, ends[i]);
                 continue;
             }
 
             ends[i] = hit.point;
-            if (!data.suppressed) effects.ShowTracer(muzzle, hit.point);
+            effects.ShowTracer(muzzle, hit.point);
             float distance = Vector3.Distance(eye.position, hit.point);
-            if (!ApplyDamage(hit, direction, data.DamageAt(distance), ref totalDamage, ref anyHead, ref killed))
+            float damage = data.DamageAt(distance) * DamageBoost;
+            if (!ApplyDamage(hit.collider, hit.point, direction, damage, data.headMultiplier, ref totalDamage, ref anyHead, ref killed))
                 effects.ShowImpact(hit.point, hit.normal);
         }
 
         if (totalDamage > 0f) HitLanded?.Invoke(totalDamage, anyHead, killed);
 
         Fired?.Invoke(ends);
-        if (!throughScope && !data.suppressed) effects.ShowFlash(muzzle);
-        view.Kick();
-        float control = Mathf.Lerp(1f, 0.75f, AimProgress);
-        look.AddRecoil(data.recoilUp * control,
-            UnityEngine.Random.Range(-data.recoilSide, data.recoilSide) * control);
     }
 
     private void Stab()
@@ -426,10 +504,11 @@ public class Pl_weapons : MonoBehaviour
         }
 
         Fired?.Invoke(new[] { hit.point });
+        view.Strike();
         float totalDamage = 0f;
         bool head = false;
         bool killed = false;
-        if (ApplyDamage(hit, eye.forward, data.damage, ref totalDamage, ref head, ref killed))
+        if (ApplyDamage(hit.collider, hit.point, eye.forward, data.damage * DamageBoost, data.headMultiplier, ref totalDamage, ref head, ref killed))
         {
             if (totalDamage > 0f) HitLanded?.Invoke(totalDamage, head, killed);
         }
@@ -437,20 +516,19 @@ public class Pl_weapons : MonoBehaviour
     }
 
     // Повертає false, якщо це не жива ціль, а стіна чи підлога
-    private bool ApplyDamage(RaycastHit hit, Vector3 direction, float damage, ref float total, ref bool anyHead, ref bool killed)
+    private static bool ApplyDamage(Collider target, Vector3 point, Vector3 direction, float damage, float headMultiplier,
+        ref float total, ref bool anyHead, ref bool killed)
     {
-        Collider target = hit.collider;
         Health health = target.GetComponentInParent<Health>();
         if (health == null) return false;
         if (health.IsDead) return true;
 
         bool head = target.TryGetComponent(out HeadHitbox _);
-        if (head) damage *= Weapon.headMultiplier;
-        damage *= DamageBoost;
+        if (head) damage *= headMultiplier;
 
         total += damage * (1f - health.Absorb);
         anyHead |= head;
-        killed |= health.TakeDamage(damage, hit.point, direction);
+        killed |= health.TakeDamage(damage, point, direction);
         return true;
     }
 

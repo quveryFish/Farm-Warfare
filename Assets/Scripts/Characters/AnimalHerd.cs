@@ -21,6 +21,8 @@ public class AnimalHerd : MonoBehaviour
         foreach (CharacterData character in catalog.characters)
         for (int i = 0; i < perKind; i++)
         {
+            // Нагорода має виділятися, тож у стаді її немає
+            if (character.killsToUnlock > 0) break;
             if (!FindPlace(out Vector3 place)) place = transform.position;
             AnimalModel animal = Instantiate(character.animal, place, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), transform);
             // Здоров'я таке саме, як у гравця, інакше його видали б числа шкоди

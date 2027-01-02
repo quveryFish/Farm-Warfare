@@ -13,12 +13,11 @@ MonoBehaviour:
   m_Name: MagFast
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
   displayName: Fast
-  slot: 2
+  slot: 1
   model: {fileID: 0}
   weaponPart: MagFast
   aimFov: 0
   scoped: 0
-  suppressed: 0
   magazine: 1
   reloadTime: 0.75
   recoil: 1

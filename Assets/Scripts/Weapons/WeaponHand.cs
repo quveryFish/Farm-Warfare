@@ -18,6 +18,7 @@ public class WeaponHand
     private readonly Transform[] thumb = new Transform[2];
     private readonly Vector3 wrist;
     private readonly Vector3 elbow;
+    private readonly float forearmLength;
 
     private Pose pose;
     private float curl = 1f;
@@ -42,6 +43,7 @@ public class WeaponHand
         forearm = Find("Forearm");
         wrist = hand.InverseTransformPoint(forearm.position);
         if (left) wrist.x = -wrist.x;
+        forearmLength = Length(forearm);
         forearm.SetParent(parent, false);
         if (left) hand.localScale = new Vector3(-1f, 1f, 1f);
     }
@@ -90,6 +92,24 @@ public class WeaponHand
 
         Vector3 joint = pose.position + pose.rotation * wrist;
         forearm.SetLocalPositionAndRotation(joint, Quaternion.LookRotation(joint - elbow, pose.rotation * Vector3.up));
+        // Далеко витягнута рука довшає до ліктя, інакше на екрані видно обрізаний край
+        forearm.localScale = new Vector3(1f, 1f, Mathf.Max(1f, (joint - elbow).magnitude / forearmLength));
+    }
+
+    // Від зап'ястя назад уздовж осі Z
+    private static float Length(Transform arm)
+    {
+        float length = 0.01f;
+        foreach (MeshFilter part in arm.GetComponentsInChildren<MeshFilter>())
+        {
+            Bounds box = part.sharedMesh.bounds;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = box.center + Vector3.Scale(box.extents, new Vector3((i & 1) * 2 - 1, (i >> 1 & 1) * 2 - 1, (i >> 2) * 2 - 1));
+                length = Mathf.Max(length, -arm.InverseTransformPoint(part.transform.TransformPoint(corner)).z);
+            }
+        }
+        return length;
     }
 
     private Transform Find(string childName, bool required = true)

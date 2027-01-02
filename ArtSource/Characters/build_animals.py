@@ -290,9 +290,36 @@ def skunk():
     borrow(ch.skunk, "Tail", (0, 0.55, -0.14), (0, 0.25, -0.19), 0.62)
 
 
+def whale():
+    """Повзе на череві: ніг немає, лише ласти. Довжина разом із хвостом майже три метри."""
+    body = lambda x, y, z: ch.whale_belly(x, y, z) if y < 0.30 else "Whale_Skin"
+    blob("Whale_Skin", (0, 0.44, 0.05), (0.44, 0.43, 0.80), sub=4, paint=body)
+    blob("Whale_Skin", (0, 0.45, -0.48), (0.30, 0.30, 0.52), sub=3, paint=body)
+    # Спинний плавець
+    blob("Whale_Skin", (0, 0.84, -0.36), (0.035, 0.10, 0.13), (-24, 0, 0), sub=3)
+    for suffix, side in (("R", 1), ("L", -1)):
+        with group("Wing" + suffix, 0.27, 0.34, side * 0.36):
+            tube("Whale_Skin", [(side * 0.33, 0.27, 0.34, 0.10), (side * 0.52, 0.16, 0.26, 0.125), (side * 0.70, 0.07, 0.12, 0.10), (side * 0.82, 0.045, -0.02, 0.03)], 12, 0.32, side=(0, 0, 1))
+    with group("Head", 0.44, 0.55):
+        jaw = lambda x, y, z: ch.whale_belly(x, y, z) if y < 0.34 - (z - 0.6) * 0.06 else "Whale_Skin"
+        blob("Whale_Skin", (0, 0.46, 0.70), (0.42, 0.395, 0.52), sub=4, paint=jaw)
+        blob("Whale_Skin", (0, 0.46, 1.03), (0.315, 0.215, 0.31), sub=3, paint=jaw)
+        blob("Whale_Skin", (0, 0.285, 0.98), (0.325, 0.175, 0.33), sub=3, paint=jaw)
+        blob("Whale_Skin", (0, 0.845, 0.62), (0.10, 0.035, 0.09))
+        for side in (-1, 1):
+            blob("Eye_Dark", (side * 0.030, 0.878, 0.62), (0.014, 0.008, 0.032), (0, side * 12, 0), sub=2)
+            # Маленькі очі з боків, над кутиком рота
+            blob("Whale_Skin", (side * 0.372, 0.455, 0.90), (0.055, 0.062, 0.075))
+            blob("Eye_Dark", (side * 0.412, 0.452, 0.915), (0.022, 0.030, 0.033), sub=3)
+            blob("Eye_Glint", (side * 0.430, 0.464, 0.926), 0.0055, sub=1)
+    with group("Tail", 0.45, -0.82):
+        tube("Whale_Skin", [(0, 0.45, -0.72, 0.225), (0, 0.44, -1.02, 0.145), (0, 0.47, -1.28, 0.085), (0, 0.52, -1.46, 0.055)], 14)
+        ch.flukes((0, 0.53, -1.48), 0.46, -8)
+
+
 ANIMALS = {"Pig": pig, "Horse": horse, "Chicken": chicken, "Cow": cow, "Duck": duck, "Cat": cat, "Dog": dog,
            "Goat": goat, "Sheep": sheep, "Rabbit": rabbit, "Turkey": turkey, "Goose": goose, "Rooster": rooster,
-           "Hedgehog": hedgehog, "Fox": fox, "Mouse": mouse, "Bull": bull, "Bee": bee, "Skunk": skunk}
+           "Hedgehog": hedgehog, "Fox": fox, "Mouse": mouse, "Bull": bull, "Bee": bee, "Skunk": skunk, "Whale": whale}
 
 
 def main():

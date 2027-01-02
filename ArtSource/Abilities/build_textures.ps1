@@ -55,7 +55,16 @@ New-Picture 'IconBark' 128 128 {
     $g.FillPolygon($white, (Get-Points 12, 48, 32, 48, 58, 26, 58, 102, 32, 80, 12, 80))
     foreach ($r in 18, 36, 54) { $g.DrawArc((Get-Pen 8), [float](58 - $r), [float](64 - $r), [float]($r * 2), [float]($r * 2), -42, 84) }
 }
-New-Picture 'IconInvisible' 128 128 {
+New-Picture 'IconWave' 128 128 {
+    param($g)
+    # Гребінь хвилі, що закручується, і вода під ним
+    $w = New-Object Drawing.Drawing2D.GraphicsPath
+    $w.AddBezier(8, 104, 30, 96, 30, 24, 78, 20); $w.AddBezier(78, 20, 108, 18, 120, 46, 106, 62)
+    $w.AddBezier(106, 62, 108, 44, 88, 40, 82, 54); $w.AddBezier(82, 54, 74, 76, 96, 98, 120, 100)
+    $w.AddLine(120, 100, 120, 116); $w.AddLine(120, 116, 8, 116); $w.CloseFigure()
+    $g.FillPath($white, $w)
+    foreach ($p in @(112, 20, 6), @(100, 8, 4), @(122, 34, 4)) { $g.FillEllipse($white, ($p[0] - $p[2]), ($p[1] - $p[2]), ($p[2] * 2), ($p[2] * 2)) }
+}New-Picture 'IconInvisible' 128 128 {
     param($g)
     $eye = New-Object Drawing.Drawing2D.GraphicsPath
     $eye.AddBezier(10, 64, 38, 26, 90, 26, 118, 64); $eye.AddBezier(118, 64, 90, 102, 38, 102, 10, 64)

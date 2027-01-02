@@ -21,6 +21,12 @@ public class NetPlayer : NetworkBehaviour
     private readonly NetworkVariable<int> kills = new NetworkVariable<int>();
     private readonly NetworkVariable<int> deaths = new NetworkVariable<int>();
 
+    private NetworkList<SprayMark> sprays;
+    private readonly GraffitiWall wall = new GraffitiWall();
+    private readonly List<SprayMark> marks = new List<SprayMark>();
+    private bool spraysChanged;
+    private bool spraysShown;
+
     private readonly SnapshotBuffer<PlayerState> states = new SnapshotBuffer<PlayerState>();
     private RemoteBody body;
 
@@ -32,6 +38,8 @@ public class NetPlayer : NetworkBehaviour
     private Pl_ability ability;
     private Pl_status status;
     private Pl_vault vault;
+    private Pl_emote emote;
+    private Pl_graffiti graffiti;
     private Pl_cameraMove look;
     private Health health;
     private Rigidbody rb;
@@ -57,17 +65,28 @@ public class NetPlayer : NetworkBehaviour
         return null;
     }
 
+    private void Awake()
+    {
+        sprays = new NetworkList<SprayMark>(writePerm: NetworkVariableWritePermission.Owner);
+    }
+
     public override void OnNetworkSpawn()
     {
         Players.Add(this);
+        sprays.OnListChanged += OnSpraysChanged;
+        spraysChanged = true;
         if (!IsOwner) return;
         Mine = this;
-        loadout.Value = Loadout.FromChoice(catalog);
+        loadout.Value = Loadout.FromChoice(catalog, lifeNumber);
     }
+
+    private void OnSpraysChanged(NetworkListEvent<SprayMark> change) => spraysChanged = true;
 
     public override void OnNetworkDespawn()
     {
         Players.Remove(this);
+        sprays.OnListChanged -= OnSpraysChanged;
+        wall.Clear();
         if (Mine == this) Mine = null;
         if (body != null) Destroy(body.gameObject);
         Release();
@@ -87,6 +106,7 @@ public class NetPlayer : NetworkBehaviour
         {
             lifeNumber++;
             lastAttacker = Nobody;
+            loadout.Value = Loadout.FromChoice(catalog, lifeNumber);
         }
         wasDead = life.IsDead;
 
@@ -108,18 +128,19 @@ public class NetPlayer : NetworkBehaviour
         ability = life.GetComponent<Pl_ability>();
         status = life.GetComponent<Pl_status>();
         vault = life.GetComponent<Pl_vault>();
+        emote = life.GetComponent<Pl_emote>();
+        graffiti = life.GetComponent<Pl_graffiti>();
         health = life.GetComponent<Health>();
         rb = life.GetComponent<Rigidbody>();
         look = life.Look;
 
         weapons.Fired += OnFired;
         ability.Used += OnAbilityUsed;
+        graffiti.Sprayed += OnSprayed;
         health.Died += OnDied;
 
         // Інакше всі з'явилися б в одній точці
         life.MoveToFreePlace();
-        // Мішені - лише для тренування наодинці
-        foreach (TargetDummy dummy in FindObjectsByType<TargetDummy>(FindObjectsSortMode.None)) dummy.gameObject.SetActive(false);
         if (!TryGetComponent(out NetHud _)) gameObject.AddComponent<NetHud>();
         return true;
     }
@@ -129,6 +150,7 @@ public class NetPlayer : NetworkBehaviour
         if (life == null) return;
         weapons.Fired -= OnFired;
         ability.Used -= OnAbilityUsed;
+        graffiti.Sprayed -= OnSprayed;
         health.Died -= OnDied;
         life = null;
     }
@@ -142,7 +164,7 @@ public class NetPlayer : NetworkBehaviour
             Time = Time.realtimeSinceStartup,
             Position = rb.position,
             Velocity = rb.linearVelocity,
-            Yaw = look.Yaw,
+            Yaw = look.BodyYaw,
             Pitch = look.Pitch,
             Heading = Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg,
             Up = animal.up,
@@ -154,7 +176,8 @@ public class NetPlayer : NetworkBehaviour
             Health = health.Current,
             Life = lifeNumber,
             Slot = (byte)disguise.HeldSlot,
-            Voice = (byte)disguise.Animal.Said
+            Voice = (byte)disguise.Animal.Said,
+            Emote = emote.Current
         };
         if (!move.IsGrounded) state.Flags |= PlayerFlags.Airborne;
         if (move.IsSliding) state.Flags |= PlayerFlags.Sliding;
@@ -173,6 +196,12 @@ public class NetPlayer : NetworkBehaviour
 
     private void OnAbilityUsed(Ray aim) => AbilityRpc(aim.origin, aim.direction);
 
+    private void OnSprayed(SprayMark mark)
+    {
+        sprays.Add(mark);
+        if (sprays.Count > GraffitiWall.Limit) sprays.RemoveAt(0);
+    }
+
     private void OnDied()
     {
         DiedRpc(lifeNumber, lastAttacker, rb.linearVelocity, health.HitPoint, health.HitDirection);
@@ -182,14 +211,26 @@ public class NetPlayer : NetworkBehaviour
 
     private void ShowRemote()
     {
+        ShowSprays();
         bool known = states.Sample(Time.unscaledDeltaTime, out PlayerState from, out PlayerState to, out float t);
         if (!known || !loadout.Value.IsReady) return;
         if (body == null)
         {
             body = Instantiate(bodyPrefab, to.Position, Quaternion.identity);
-            body.Begin(this, catalog, loadout.Value);
+            body.Begin(this, catalog);
         }
-        body.Show(PlayerState.Lerp(from, to, t));
+        body.Show(PlayerState.Lerp(from, to, t), loadout.Value);
+    }
+
+    private void ShowSprays()
+    {
+        if (!spraysChanged) return;
+        spraysChanged = false;
+        marks.Clear();
+        foreach (SprayMark mark in sprays) marks.Add(mark);
+        // Те, що намальовано до нашого приходу, вже висохло
+        wall.Show(marks, catalog, spraysShown);
+        spraysShown = true;
     }
 
     public void SendHit(float damage, Vector3 point, Vector3 direction, byte victimLife)
@@ -273,6 +314,8 @@ public class NetPlayer : NetworkBehaviour
     // Червона позначка влучання: вбив чи ні, вирішує комп'ютер того, в кого влучили
     public void ConfirmKill()
     {
-        if (life != null) weapons.ReportHit(0f, true);
+        if (life == null) return;
+        weapons.ReportHit(0f, true);
+        KillStreak.Add();
     }
 }

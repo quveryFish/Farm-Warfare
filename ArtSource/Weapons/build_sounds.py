@@ -82,18 +82,6 @@ def shot(seed, length, crack, body_f, body_d, thump_f, thump_d, thump, tail, tai
     return x
 
 
-def suppressed(seed, length, body_f, body_d, thump, action):
-    rng = np.random.default_rng(seed)
-    t = times(length)
-    x = 1.0 * noise(rng, t, 250, body_f) * env(t, 0.0015, body_d)
-    x += 0.35 * noise(rng, t, 2500, 7000) * env(t, 0.001, 0.012)
-    x += thump * np.sin(2 * np.pi * 95 * t) * env(t, 0.002, 0.035)
-    x += 0.07 * noise(rng, t, 100, 1200) * env(t, 0.01, 0.12)
-    if action:
-        x += click(rng, t, 0.03, 1500, action) + click(rng, t, 0.06, 1900, action * 0.8)
-    return x
-
-
 #                   довжина тріск тіло,Гц тіло,с удар,Гц удар,с удар  хвіст хвіст,с затвор
 SHOTS = {
     "AssaultRifle":  (0.80, 1.3, 2600, 0.045, 150, 0.060, 0.9, 0.16, 0.18, 0.25),
@@ -105,11 +93,6 @@ SHOTS = {
     "Pistol":        (0.55, 1.2, 3000, 0.032, 180, 0.045, 0.7, 0.11, 0.13, 0.30),
     "Revolver":      (0.95, 1.5, 2300, 0.055, 135, 0.080, 1.1, 0.20, 0.24, 0.00),
 }
-SUPPRESSED = {
-    "SuppressedRifle": (0.40, 2400, 0.040, 0.5, 0.45), "SuppressedPistol": (0.30, 3000, 0.028, 0.35, 0.55),
-    "SuppressedShotgun": (0.50, 1600, 0.065, 0.8, 0.25), "SuppressedSniper": (0.60, 1900, 0.075, 0.7, 0.0),
-}
-
 
 def mechanics():
     rng = np.random.default_rng(77)
@@ -139,8 +122,6 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     for i, (name, values) in enumerate(SHOTS.items()):
         save("Shot_" + name, shot(100 + i, *values), 0.9)
-    for i, (name, values) in enumerate(SUPPRESSED.items()):
-        save("Shot_" + name, suppressed(200 + i, *values), 0.5)
     for name, x, peak in mechanics():
         save(name, x, peak)
 

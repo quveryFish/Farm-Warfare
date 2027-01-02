@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b4239b7643772a43803e8b0edbf2a88, type: 3}
+  m_Name: GrenadeLauncher
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  displayName: Grenade Launcher
+  type: 5
+  mechanism: 2
+  model: {fileID: 7604857887128098437, guid: c16cbbfeae7d07948942c8fb8ebced00, type: 3}
+  damage: 34
+  headMultiplier: 1
+  range: 200
+  falloffStart: 200
+  falloffEnd: 200
+  minDamageFactor: 1
+  automatic: 0
+  roundsPerMinute: 55
+  pellets: 1
+  burst: 1
+  burstPause: 0.2
+  quiet: 0
+  projectile: {fileID: 919132149155446097, guid: 7342ac740a0d9e140aec0236eb263e00, type: 3}
+  projectileSpeed: 30
+  projectileGravity: 14
+  blastRadius: 3.2
+  edgeDamage: 0.3
+  explosion: {fileID: 8300000, guid: f170aa7c37f048343b6afedcce2caaaf, type: 3}
+  effects: {fileID: 11400000, guid: 79f8867e0046aa64ca50311f23310630, type: 2}
+  meleeStyle: 0
+  meleeAngles: {x: -52, y: -22, z: 8}
+  hitSound: {fileID: 0}
+  hipSpread: 2
+  aimSpread: 0.5
+  moveSpread: 1
+  recoilUp: 3
+  recoilSide: 0.6
+  magazineSize: 4
+  reserveAmmo: 20
+  reloadTime: 0.7
+  reloadOneByOne: 1
+  equipTime: 0.7
+  aimTime: 0.3
+  aimFov: 68
+  scoped: 0
+  moveSpeedMultiplier: 0.85
+  shotSound: {fileID: 8300000, guid: b6858f525e6a0e848bcb13512d60a0a2, type: 3}
+  mechanicsPitch: 0.75
+  attachments:
+  - {fileID: 11400000, guid: ca6fd1f5386405a40b7186894bb05ef8, type: 2}
+  - {fileID: 11400000, guid: f4b17c3143f58f241ac9e9c1474fe5e7, type: 2}
+  hipPosition: {x: 0.2, y: -0.22, z: 0.4}
+  aimDistance: 0.25

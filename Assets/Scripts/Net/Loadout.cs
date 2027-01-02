@@ -10,12 +10,14 @@ public struct Loadout : INetworkSerializable, IEquatable<Loadout>
     private uint weapons;
     private ulong mods;
     private bool ready;
+    // З якого життя діє: після смерті гравець може змінити все
+    public byte Life;
 
     public bool IsReady => ready;
 
-    public static Loadout FromChoice(GameCatalog catalog)
+    public static Loadout FromChoice(GameCatalog catalog, byte life)
     {
-        var result = new Loadout { Name = Online.PlayerName, ready = true };
+        var result = new Loadout { Name = Online.PlayerName, ready = true, Life = life };
         result.character = (byte)Array.IndexOf(catalog.characters, PlayerChoice.Character(catalog));
         for (int slot = 0; slot < PlayerChoice.WeaponSlots; slot++)
         {
@@ -58,11 +60,12 @@ public struct Loadout : INetworkSerializable, IEquatable<Loadout>
         serializer.SerializeValue(ref weapons);
         serializer.SerializeValue(ref mods);
         serializer.SerializeValue(ref ready);
+        serializer.SerializeValue(ref Life);
     }
 
     public bool Equals(Loadout other)
     {
         return Name.Equals(other.Name) && character == other.character && weapons == other.weapons
-            && mods == other.mods && ready == other.ready;
+            && mods == other.mods && ready == other.ready && Life == other.Life;
     }
 }

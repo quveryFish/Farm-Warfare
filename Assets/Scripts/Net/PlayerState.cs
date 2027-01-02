@@ -42,6 +42,7 @@ public struct PlayerState : INetworkSerializable
     public byte Slot;
     // Скільки разів тварина подала голос
     public byte Voice;
+    public Emote Emote;
     public PlayerFlags Flags;
 
     public bool Has(PlayerFlags flag) => (Flags & flag) != 0;
@@ -54,6 +55,7 @@ public struct PlayerState : INetworkSerializable
         serializer.SerializeValue(ref Life);
         serializer.SerializeValue(ref Slot);
         serializer.SerializeValue(ref Voice);
+        serializer.SerializeValue(ref Emote);
         NetPack.Vector(serializer, ref Velocity, 100f);
         NetPack.Angle(serializer, ref Yaw);
         NetPack.Angle(serializer, ref Pitch);
@@ -62,7 +64,7 @@ public struct PlayerState : INetworkSerializable
         NetPack.Vector(serializer, ref Ground, 30000f);
         NetPack.Number(serializer, ref Rise, 30000f);
         NetPack.Number(serializer, ref Aim, 30000f);
-        NetPack.Number(serializer, ref Health, 50f);
+        NetPack.Number(serializer, ref Health, 40f);
         if (!Has(PlayerFlags.Vaulting)) return;
         NetPack.Number(serializer, ref Vault, 30000f);
         serializer.SerializeValue(ref VaultHand);

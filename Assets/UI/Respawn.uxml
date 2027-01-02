@@ -1,0 +1,42 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="respawn" class="screen respawn hidden" picking-mode="Ignore">
+        <ui:VisualElement class="respawn-left" picking-mode="Ignore">
+            <ui:Button name="respawnButton" text="Respawn" class="nav-button play respawn-button" />
+        </ui:VisualElement>
+        <ui:VisualElement name="respawnPanel" class="panel">
+            <ui:VisualElement class="tabs">
+                <ui:Button name="characterButton" text="Character" class="nav-button tab" />
+                <ui:Button name="weaponButton" text="Weapons" class="nav-button tab" />
+                <ui:Button name="graffitiButton" text="Graffiti" class="nav-button tab" />
+            </ui:VisualElement>
+            <ui:VisualElement name="characterPage" class="page hidden">
+                <ui:Label text="Choose a character" class="heading" />
+                <ui:VisualElement name="characters" class="row" />
+                <ui:VisualElement class="ability">
+                    <ui:VisualElement name="abilityIcon" class="ability-icon" />
+                    <ui:VisualElement class="ability-text">
+                        <ui:VisualElement class="ability-line">
+                            <ui:Label name="abilityTitle" class="ability-title" />
+                            <ui:Label name="characterHealth" class="ability-health" />
+                        </ui:VisualElement>
+                        <ui:Label name="abilityDescription" class="ability-description" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:ScrollView name="weaponPage" mode="Vertical" horizontal-scroller-visibility="Hidden" class="page settings-scroll hidden">
+                <ui:Label text="Choose weapons" class="heading" />
+                <ui:VisualElement name="slots" class="row" />
+                <ui:VisualElement name="weapons" class="row" />
+                <ui:VisualElement name="mods" />
+                <ui:VisualElement name="stats" class="stats" />
+            </ui:ScrollView>
+            <ui:VisualElement name="graffitiPage" class="page hidden">
+                <ui:Label text="Your graffiti" class="heading" />
+                <ui:VisualElement name="graffitiImages" class="row" />
+                <ui:Label text="Colour" class="section" />
+                <ui:VisualElement name="graffitiColors" class="row" />
+                <ui:Label text="Spray it in the game on any wall or on the ground. Other players see it too." class="online-note" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

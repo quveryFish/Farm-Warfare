@@ -1,23 +1,23 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using Cursor = UnityEngine.Cursor;
 
-// Головне меню: сторінки персонажа, зброї та налаштувань. Вибір одразу записується в PlayerChoice.
+// Головне меню: гра, сторінки персонажа, зброї, графіті та налаштувань. Вибір одразу записується в PlayerChoice.
 [RequireComponent(typeof(UIDocument))]
 public class MainMenu : MonoBehaviour
 {
-    private static readonly string[] PageNames = { "character", "weapon", "settings", "online" };
+    private static readonly string[] PageNames = { "character", "weapon", "graffiti", "settings", "online" };
     private const int WeaponPageIndex = 1;
-    private const int OnlinePageIndex = 3;
+    private const int GraffitiPageIndex = 2;
+    private const int OnlinePageIndex = 4;
 
     [SerializeField] private GameCatalog catalog;
     [SerializeField] private MenuStage stage;
-    [SerializeField] private string gameScene = "Farm";
 
     private VisualElement root;
-    private VisualElement characters;
+    private CharacterPage characterPage;
     private WeaponPage weaponPage;
+    private GraffitiPage graffitiPage;
     private int page;
 
     private void OnEnable()
@@ -27,18 +27,19 @@ public class MainMenu : MonoBehaviour
 
         TouchMenu.Prepare(GetComponent<UIDocument>());
         root = GetComponent<UIDocument>().rootVisualElement;
-        characters = root.Q("characters");
+        characterPage = new CharacterPage(root.Q("characterPage"), catalog, ShowOnStage);
+        graffitiPage = new GraffitiPage(root.Q("graffitiPage"), catalog);
         weaponPage = new WeaponPage(root.Q("weaponPage"), catalog,
             weapon => stage.ShowWeapon(weapon, PlayerChoice.Mods(weapon)));
         new SettingsPanel(root.Q("settingsPage"));
-        new OnlinePage(root.Q("onlinePage"), root.Q("loading"));
+        var online = new OnlinePage(root.Q("onlinePage"), root.Q("loading"), () => OpenPage(OnlinePageIndex));
 
         for (int i = 0; i < PageNames.Length; i++)
         {
             int index = i;
             root.Q<Button>(PageNames[i] + "Button").clicked += () => OpenPage(index);
         }
-        root.Q<Button>("playButton").clicked += Play;
+        root.Q<Button>("playButton").clicked += online.Play;
         root.Q<Button>("quitButton").clicked += Quit;
         // На iPhone і в браузері гра сама себе не закриває
         bool canQuit = Application.platform != RuntimePlatform.IPhonePlayer && Application.platform != RuntimePlatform.WebGLPlayer;
@@ -71,43 +72,15 @@ public class MainMenu : MonoBehaviour
             weaponPage.Refresh();
             return;
         }
-        ShowCharacters();
+        if (index == GraffitiPageIndex) graffitiPage.Refresh();
+        characterPage.Refresh();
         stage.FocusCharacter();
     }
 
-    private void ShowCharacters()
+    private void ShowOnStage(CharacterData character)
     {
-        CharacterData current = PlayerChoice.Character(catalog);
-        characters.Clear();
-        foreach (CharacterData character in catalog.characters)
-        {
-            var card = new Button(() =>
-            {
-                PlayerChoice.SetCharacter(character);
-                ShowCharacters();
-            });
-            card.AddToClassList("choice");
-            card.AddToClassList("card");
-            card.EnableInClassList("chosen", character == current);
-            card.Add(new Image { image = character.icon, pickingMode = PickingMode.Ignore });
-            card.Add(new Label(character.displayName) { pickingMode = PickingMode.Ignore });
-            characters.Add(card);
-        }
-
-        Ability ability = current.ability;
-        root.Q("abilityIcon").style.backgroundImage = ability.icon;
-        root.Q<Label>("abilityTitle").text = ability.title;
-        root.Q<Label>("abilityDescription").text = ability.description;
-        root.Q<Label>("characterHealth").text = current.maxHealth + " HP";
-
         WeaponData weapon = PlayerChoice.Weapon(catalog, WeaponSlot.Main);
-        stage.ShowCharacter(current, weapon, PlayerChoice.Mods(weapon));
-    }
-
-    private void Play()
-    {
-        root.Q("loading").RemoveFromClassList("hidden");
-        SceneManager.LoadSceneAsync(gameScene);
+        stage.ShowCharacter(character, weapon, PlayerChoice.Mods(weapon));
     }
 
     private static void Quit()

@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b4239b7643772a43803e8b0edbf2a88, type: 3}
+  m_Name: SawedOff
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  displayName: Sawed-Off Shotgun
+  type: 3
+  mechanism: 7
+  model: {fileID: 6944343660026506743, guid: 22fcc59cd96beb342b9c55f8006c080d, type: 3}
+  damage: 3.5
+  headMultiplier: 1.5
+  range: 40
+  falloffStart: 4
+  falloffEnd: 12
+  minDamageFactor: 0.1
+  automatic: 0
+  roundsPerMinute: 220
+  pellets: 9
+  burst: 1
+  burstPause: 0.2
+  quiet: 0
+  projectile: {fileID: 0}
+  projectileSpeed: 60
+  projectileGravity: 9
+  blastRadius: 0
+  edgeDamage: 0.3
+  explosion: {fileID: 0}
+  effects: {fileID: 0}
+  meleeStyle: 0
+  meleeAngles: {x: -52, y: -22, z: 8}
+  hitSound: {fileID: 0}
+  hipSpread: 6
+  aimSpread: 5
+  moveSpread: 0.8
+  recoilUp: 4.5
+  recoilSide: 1.4
+  magazineSize: 2
+  reserveAmmo: 10
+  reloadTime: 2.1
+  reloadOneByOne: 0
+  equipTime: 0.35
+  aimTime: 0.16
+  aimFov: 74
+  scoped: 0
+  moveSpeedMultiplier: 1
+  shotSound: {fileID: 8300000, guid: d850e43c7526b77459e962bdf309eb99, type: 3}
+  mechanicsPitch: 0.95
+  attachments:
+  - {fileID: 11400000, guid: 5b5d58cd00d74104d9001e72fdcbc7fc, type: 2}
+  hipPosition: {x: 0.18, y: -0.19, z: 0.4}
+  aimDistance: 0.35

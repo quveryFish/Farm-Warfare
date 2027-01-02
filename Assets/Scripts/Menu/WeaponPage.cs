@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 public class WeaponPage
 {
     private static readonly string[] SlotNames = { "Primary", "Pistol", "Melee" };
-    private static readonly string[] ModNames = { "Sight", "Muzzle", "Magazine" };
+    private static readonly string[] ModNames = { "Sight", "Magazine" };
 
     private readonly GameCatalog catalog;
     private readonly Action<WeaponData> shown;
@@ -76,9 +76,12 @@ public class WeaponPage
         now.ApplyAttachments(stock, fitted);
 
         stats.Clear();
-        string damage = stock.pellets > 1 ? stock.pellets + " x " + stock.damage.ToString("0") : stock.damage.ToString("0");
+        string damage = stock.damage.ToString("0.#");
+        if (stock.pellets > 1) damage = stock.pellets + " x " + damage;
         Stat("Damage", damage, "");
-        Stat(stock.IsMelee ? "Hits per minute" : "Shots per minute", stock.roundsPerMinute.ToString("0"), "");
+        Stat(stock.IsMelee ? "Hits per minute" : "Shots per minute", stock.ShotsPerMinute.ToString("0"), "");
+        if (stock.burst > 1) Stat("Rounds per burst", stock.burst.ToString(), "");
+        if (stock.blastRadius > 0f) Stat("Blast radius, m", stock.blastRadius.ToString("0.0"), "");
         if (stock.IsMelee) Stat("Reach, m", stock.range.ToString("0.0"), "");
         else
         {
@@ -88,7 +91,7 @@ public class WeaponPage
             Stat("Recoil", stock.recoilUp, now.recoilUp, "0.00", false);
             Stat("Hip spread, °", stock.hipSpread, now.hipSpread, "0.00", false);
             Stat("Aimed spread, °", stock.aimSpread, now.aimSpread, "0.00", false);
-            Stat("Full damage up to, m", stock.falloffStart, now.falloffStart, "0", true);
+            if (stock.projectile == null) Stat("Full damage up to, m", stock.falloffStart, now.falloffStart, "0", true);
         }
         Stat("Movement speed, %", stock.moveSpeedMultiplier * 100f, now.moveSpeedMultiplier * 100f, "0", true);
         UnityEngine.Object.Destroy(now);

@@ -13,12 +13,11 @@ MonoBehaviour:
   m_Name: TubeExtended
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
   displayName: Extended Tube
-  slot: 2
+  slot: 1
   model: {fileID: 0}
   weaponPart: MagExtended
   aimFov: 0
   scoped: 0
-  suppressed: 0
   magazine: 1.5
   reloadTime: 1
   recoil: 1

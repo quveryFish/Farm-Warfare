@@ -94,3 +94,19 @@ New-Icon 'Disguise' {
     $g.FillEllipse($white, 69, 16, 25, 38); $g.FillEllipse($white, 96, 46, 24, 34)
 }
 New-Icon 'Pause' { param($g) $g.DrawLine((Get-Pen 18), 44, 30, 44, 98); $g.DrawLine((Get-Pen 18), 84, 30, 84, 98) }
+New-Icon 'Emote' {
+    param($g)
+    # Smiling face
+    $g.FillEllipse($white, 12, 12, 104, 104)
+    $g.CompositingMode = 'SourceCopy'
+    $clear = New-Object Drawing.SolidBrush ([Drawing.Color]::Transparent)
+    $g.FillEllipse($clear, 38, 40, 15, 22); $g.FillEllipse($clear, 75, 40, 15, 22)
+    $g.FillPie($clear, 34, 44, 60, 56, 0, 180)
+}
+New-Icon 'Graffiti' {
+    param($g)
+    # Spray can
+    $g.FillRectangle($white, 50, 50, 46, 68); $g.FillPie($white, 50, 32, 46, 36, 180, 180)
+    $g.FillRectangle($white, 63, 14, 20, 15)
+    foreach ($p in @(46, 20, 5), @(32, 12, 5), @(32, 28, 5), @(16, 6, 6), @(16, 21, 6), @(16, 36, 6)) { $g.FillEllipse($white, ($p[0] - $p[2]), ($p[1] - $p[2] + 2), ($p[2] * 2), ($p[2] * 2)) }
+}

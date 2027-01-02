@@ -13,12 +13,11 @@ MonoBehaviour:
   m_Name: SpeedLoader
   m_EditorClassIdentifier: Assembly-CSharp::AttachmentData
   displayName: Speed Loader
-  slot: 2
+  slot: 1
   model: {fileID: 0}
   weaponPart: 
   aimFov: 0
   scoped: 0
-  suppressed: 0
   magazine: 1
   reloadTime: 0.7
   recoil: 1

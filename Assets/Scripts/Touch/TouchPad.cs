@@ -9,7 +9,7 @@ using UnityEngine.Scripting;
 // Порядок такий самий, як біти в TouchPadState. Pause - не дія, а лише кнопка на екрані
 public enum TouchButton
 {
-    Attack, Aim, Jump, Crouch, Reload, Interact, Voice, Disguise, Ability, Weapon1, Weapon2, Weapon3, Sprint, Pause
+    Attack, Aim, Jump, Crouch, Reload, Interact, Voice, Disguise, Ability, Weapon1, Weapon2, Weapon3, Emote, Graffiti, Sprint, Pause
 }
 
 [Preserve, StructLayout(LayoutKind.Explicit, Size = 12)]
@@ -32,7 +32,9 @@ public struct TouchPadState : IInputStateTypeInfo
     [InputControl(name = "weapon1", layout = "Button", bit = 9)]
     [InputControl(name = "weapon2", layout = "Button", bit = 10)]
     [InputControl(name = "weapon3", layout = "Button", bit = 11)]
-    [InputControl(name = "sprint", layout = "Button", bit = 12)]
+    [InputControl(name = "emote", layout = "Button", bit = 12)]
+    [InputControl(name = "graffiti", layout = "Button", bit = 13)]
+    [InputControl(name = "sprint", layout = "Button", bit = 14)]
     [FieldOffset(8)] public uint buttons;
 }
 

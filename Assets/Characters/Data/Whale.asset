@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88a6944c49869b04cb67c8a57af3fce9, type: 3}
+  m_Name: Whale
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  displayName: Whale
+  icon: {fileID: 2800000, guid: 798deef6f7c1f8e4085f82f9ebe8b05a, type: 3}
+  model: {fileID: 4127160787204710638, guid: bd9b5e35b10328f48a7e49fa8839f42e, type: 3}
+  animal: {fileID: 214074285032569135, guid: fb8901700dc8f2a49894140bf1a9952b, type: 3}
+  hands: {fileID: 4049767924752579246, guid: 3d4e4d07838b7be45a2dd110013d631a, type: 3}
+  maxHealth: 700
+  ability: {fileID: 11400000, guid: 5b777ff1e2176b24aa04c7fcdaba789e, type: 2}
+  canSprint: 0
+  killsToUnlock: 10

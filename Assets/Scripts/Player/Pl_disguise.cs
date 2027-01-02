@@ -93,6 +93,23 @@ public class Pl_disguise : MonoBehaviour
 
     private void Start()
     {
+        CreateModels();
+        weapons.Holster();
+        BecomeAnimal();
+    }
+
+    // Нове життя може бути іншою твариною
+    public void LoadChoice()
+    {
+        Destroy(animal.gameObject);
+        Destroy(standing.gameObject);
+        size = 1f;
+        heldSlot = 0;
+        CreateModels();
+    }
+
+    private void CreateModels()
+    {
         CharacterData character = weapons.Character;
         animal = Instantiate(character.animal, transform);
         animal.SetSolid(false);
@@ -100,9 +117,6 @@ public class Pl_disguise : MonoBehaviour
         standingFilter = ViewerFilter.Add(standing.gameObject, look.GetComponent<Camera>(), false);
         Vector3 feet = Vector3.up * move.FeetHeight;
         animal.transform.localPosition = standing.transform.localPosition = feet;
-
-        weapons.Holster();
-        BecomeAnimal();
     }
 
     private void Update()
@@ -154,6 +168,19 @@ public class Pl_disguise : MonoBehaviour
         else look.SetThirdPerson(1f, animal.cameraHeight, animal.cameraDistance);
     }
 
+    public void ShowEmote(Emote emote)
+    {
+        animal.Emote = IsAnimal ? emote : Emote.None;
+        standing.Emote = IsArmed ? emote : Emote.None;
+    }
+
+    // Озброєний дивиться на себе збоку: weight - наскільки камера вже відлетіла від очей
+    public void ShowFromSide(float weight, float height, float distance)
+    {
+        standingFilter.enabled = weight < 0.4f;
+        look.SetThirdPerson(Mathf.SmoothStep(0f, 1f, weight), height, distance);
+    }
+
     private void UpdateAnimal(bool ready)
     {
         for (int i = 0; ready && !weapons.Locked && i < slotActions.Length; i++)
@@ -191,7 +218,7 @@ public class Pl_disguise : MonoBehaviour
     // Передає моделі зі зброєю, як рухається гравець
     private void MoveStanding()
     {
-        Quaternion toLook = Quaternion.Euler(0f, -look.Yaw, 0f);
+        Quaternion toLook = Quaternion.Euler(0f, -look.BodyYaw, 0f);
         standing.Velocity = toLook * rb.linearVelocity;
         standing.GroundNormal = toLook * move.GroundNormal;
         standing.Airborne = !move.IsGrounded && !vault.IsVaulting;
@@ -199,7 +226,7 @@ public class Pl_disguise : MonoBehaviour
         standing.Crouching = form == Form.Armed && !vault.IsVaulting && move.IsCrouching;
         standing.Sprinting = form == Form.Armed && move.IsSprinting;
         standing.Aim = weapons.AimProgress;
-        standing.Pitch = form == Form.Armed ? look.Pitch : 0f;
+        standing.Pitch = form == Form.Armed && standing.Emote == Emote.None ? look.Pitch : 0f;
         standing.Vault = vault.IsVaulting ? vault.Progress : -1f;
         standing.VaultHand = vault.HandPoint;
     }

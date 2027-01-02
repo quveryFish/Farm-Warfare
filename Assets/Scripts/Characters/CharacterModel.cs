@@ -70,6 +70,17 @@ public class CharacterModel : MonoBehaviour
     private float fallSpeed;
     private float landImpact;
     private float landTimer;
+    private Emote shownEmote;
+    private EmotePose emotePose;
+    private float emoteTime;
+    private float emoteWeight;
+    private bool dancing;
+    private DancePose dance;
+    // Еліпсоїди довкола тулуба й голови: руки не проходять крізь живіт, а тіло - крізь землю
+    private Bounds belly;
+    private Bounds skull;
+    // Наскільки довелося підняти тіло, щоб воно лежало на землі
+    private float danceLift;
 
     // Що робить гравець. Швидкість - відносно того, куди дивиться модель
     public Vector3 Velocity { get; set; }
@@ -87,6 +98,9 @@ public class CharacterModel : MonoBehaviour
     public float Vault { get; set; } = -1f;
     // Місце на огорожі, куди спирається ліва рука, у світі
     public Vector3 VaultHand { get; set; }
+
+    // Емоція замінює звичайну позу, а зброя на цей час зникає
+    public Emote Emote { get; set; }
 
     public Transform Head => head;
     public Vector3 Muzzle => weapon != null ? weapon.Muzzle.position : grip.position;
@@ -112,6 +126,8 @@ public class CharacterModel : MonoBehaviour
         // Приціл трохи нижче очей, збоку від носа, а на бігу зброя навскіс біля грудей
         aimRest = new Vector3(shoulderR.x * 0.6f, Mathf.Lerp(shoulderR.y, headRest.y + 0.2f, 0.75f), shoulderR.z + 0.3f);
         carryRest = new Vector3(0.07f, Mathf.Lerp(gripRest.y, shoulderR.y, 0.4f), gripRest.z * 0.95f);
+        belly = body.GetComponent<MeshFilter>().sharedMesh.bounds;
+        skull = head.GetComponent<MeshFilter>().sharedMesh.bounds;
         foreach (Leg leg in legs)
         {
             leg.Hip = leg.thigh.localPosition;
@@ -139,9 +155,17 @@ public class CharacterModel : MonoBehaviour
     {
         float time = Time.time;
         UpdateMovement(dt);
+        UpdateEmote(dt);
         float crouch = Mathf.SmoothStep(0f, 1f, crouchWeight);
         var squat = new Vector3(1f, Mathf.Lerp(1f, CrouchScale, crouch), 1f);
         PoseTorso(crouch, squat);
+        body.localPosition = Vector3.zero;
+        body.localRotation = Quaternion.identity;
+        if (emoteWeight > 0f)
+        {
+            if (dancing) DanceTorso(squat);
+            else PoseEmote(squat);
+        }
 
         // Стискається лише тулуб, решта частин опускається разом із ним
         body.localScale = squat;
@@ -158,8 +182,99 @@ public class CharacterModel : MonoBehaviour
         for (int i = 0; i < legs.Length; i++) PoseLeg(legs[i], i, squat);
 
         if (weapon == null) return;
-        Reach(upperArmR, lowerArmR, torso.InverseTransformPoint(weapon.GripR.position), 1f);
-        Reach(upperArmL, lowerArmL, LeftHandTarget(squat), -1f);
+        Vector3 right = torso.InverseTransformPoint(weapon.GripR.position);
+        Vector3 left = LeftHandTarget(squat);
+        if (emoteWeight > 0f && dancing)
+        {
+            DanceReach(upperArmR, lowerArmR, right, dance.ArmR, 1f);
+            DanceReach(upperArmL, lowerArmL, left, dance.ArmL, -1f);
+            return;
+        }
+        if (emoteWeight > 0f)
+        {
+            right = Vector3.Lerp(right, EmoteHand(shoulderR, emotePose.HandR, squat, 1f), emoteWeight);
+            left = Vector3.Lerp(left, EmoteHand(shoulderL, emotePose.HandL, squat, -1f), emoteWeight);
+        }
+        Reach(upperArmR, lowerArmR, right, ElbowSide(1f));
+        Reach(upperArmL, lowerArmL, left, ElbowSide(-1f));
+    }
+
+    private void UpdateEmote(float dt)
+    {
+        if (Emote != Emote.None && Emote != shownEmote)
+        {
+            shownEmote = Emote;
+            emoteTime = 0f;
+        }
+        float before = emoteWeight;
+        emoteWeight = Mathf.MoveTowards(emoteWeight, Emote != Emote.None ? 1f : 0f, dt * 6f);
+        if (emoteWeight <= 0f) shownEmote = Emote.None;
+        emoteTime += dt;
+        DanceClip clip = DanceClip.Of(shownEmote);
+        dancing = clip != null;
+        if (dancing) dance = clip.At(emoteTime);
+        emotePose = Emotes.Standing(shownEmote, emoteTime);
+
+        if (emoteWeight <= 0f && before <= 0f) return;
+        transform.localRotation = Quaternion.Euler(0f, emotePose.Turn * emoteWeight, 0f);
+        bool armed = emoteWeight < 0.5f;
+        if (weapon != null && weapon.Root.activeSelf != armed) weapon.Root.SetActive(armed);
+    }
+
+    private void PoseEmote(Vector3 squat)
+    {
+        Vector3 pivot = Vector3.up * (legs[0].Hip.y * squat.y);
+        Quaternion lean = Quaternion.Euler(emotePose.Lean * emoteWeight);
+        torso.localPosition = pivot + lean * (torso.localPosition - pivot) + emotePose.Hips * (legLength * emoteWeight);
+        torso.localRotation = lean * torso.localRotation;
+    }
+
+    private void DanceTorso(Vector3 squat)
+    {
+        Vector3 pivot = Vector3.up * (legs[0].Hip.y * squat.y);
+        Vector3 shift = dance.Hips * legLength;
+        // У шпагаті живіт лягає на землю, а в перекиді голова не провалюється крізь неї
+        Vector3 origin = pivot + shift - dance.Torso * pivot;
+        float low = Mathf.Min(Lowest(belly, origin, dance.Torso), Lowest(skull, origin + dance.Torso * headRest, dance.Torso * dance.Head));
+        danceLift = Mathf.Max(0f, -low);
+        shift.y += danceLift;
+        torso.localPosition = Vector3.Lerp(torso.localPosition, pivot + shift - dance.Torso * pivot, emoteWeight);
+        torso.localRotation = Quaternion.Slerp(torso.localRotation, dance.Torso, emoteWeight);
+        // Низ тулуба йде за стегнами, хоча плечі дивляться в інший бік
+        Quaternion sway = Quaternion.Slerp(Quaternion.identity, Quaternion.Inverse(dance.Torso) * dance.Pelvis, 0.6f * emoteWeight);
+        body.localRotation = sway;
+        body.localPosition = pivot - sway * pivot;
+    }
+
+    private static float Lowest(Bounds part, Vector3 origin, Quaternion turn)
+    {
+        Vector3 up = Quaternion.Inverse(turn) * Vector3.up;
+        return (origin + turn * part.center).y - Vector3.Scale(up, part.extents).magnitude;
+    }
+
+    // hand - де кисть була б без танцю
+    private void DanceReach(Transform upper, Transform lower, Vector3 hand, DanceArm arm, float side)
+    {
+        Vector3 shoulder = upper.localPosition;
+        Vector3 elbow = shoulder + arm.Upper * armLength;
+        Vector3 target = OutOfBelly(elbow + arm.Lower * armLength);
+        elbow = OutOfBelly(elbow);
+        Vector3 bend = Vector3.Lerp(ElbowSide(side), (elbow - (shoulder + target) / 2f).normalized, emoteWeight);
+        Reach(upper, lower, Vector3.Lerp(hand, target, emoteWeight), bend);
+    }
+
+    // Товсті тварини не протикають себе руками
+    private Vector3 OutOfBelly(Vector3 point)
+    {
+        Vector3 offset = point - belly.center;
+        Vector3 size = belly.extents + Vector3.one * 0.03f;
+        float depth = new Vector3(offset.x / size.x, offset.y / size.y, offset.z / size.z).magnitude;
+        return depth < 1f && depth > 0.01f ? belly.center + offset / depth : point;
+    }
+
+    private Vector3 EmoteHand(Vector3 shoulder, Vector3 hand, Vector3 squat, float side)
+    {
+        return Vector3.Scale(shoulder, squat) + new Vector3(hand.x * side, hand.y, hand.z) * (armLength * 2f);
     }
 
     private Vector3 LeftHandTarget(Vector3 squat)
@@ -185,7 +300,7 @@ public class CharacterModel : MonoBehaviour
         // Дивиться туди, куди гравець, хоч би як нахилився тулуб. Цілячись, схиляє голову до прицілу
         Quaternion gaze = Quaternion.Euler(pitch + 4f * aimWeight, Mathf.Sin(time * 0.55f) * 9f * calm, Mathf.Sin(time * 0.7f) * 2f * calm - 13f * aimWeight);
         gaze = Quaternion.Slerp(gaze, torso.localRotation, 0.5f * vaultWeight);
-        head.localRotation = Quaternion.Inverse(torso.localRotation) * gaze;
+        head.localRotation = Quaternion.Slerp(Quaternion.Inverse(torso.localRotation) * gaze, dancing ? dance.Head : Quaternion.Euler(emotePose.Head), emoteWeight);
     }
 
     private void PoseGrip(float time, Vector3 squat)
@@ -319,6 +434,26 @@ public class CharacterModel : MonoBehaviour
         pitch = Mathf.Lerp(pitch, 30f, vaultWeight);
 
         Vector3 hip = torso.localPosition + torso.localRotation * Vector3.Scale(leg.Hip, squat);
+        var front = new Vector3(0f, 0.25f, 1f);
+        Quaternion sole = Quaternion.Euler(pitch, 0f, 0f);
+        if (emoteWeight > 0f && dancing)
+        {
+            DanceLeg move = index == 0 ? dance.LegR : dance.LegL;
+            // Ноги в повітрі піднімаються разом із тілом, а ті, що стоять, лишаються на землі
+            Vector3 place = move.Foot * legLength + Vector3.up * (danceLift * Mathf.Clamp01(move.Foot.y * 2f));
+            step = Vector3.Lerp(step, place, emoteWeight);
+            front = Vector3.Lerp(front, move.Knee, emoteWeight);
+            sole = Quaternion.Slerp(sole, move.Turn, emoteWeight);
+            Vector3 pivot = Vector3.up * (legs[0].Hip.y * squat.y);
+            Vector3 joint = torso.localPosition + torso.localRotation * pivot + dance.Pelvis * (Vector3.Scale(leg.Hip, squat) - pivot);
+            hip = Vector3.Lerp(hip, joint, emoteWeight);
+        }
+        else if (emoteWeight > 0f)
+        {
+            Vector3 place = index == 0 ? emotePose.FootR : emotePose.FootL;
+            step += new Vector3(index == 0 ? place.x : -place.x, place.y, place.z) * (legLength * emoteWeight);
+        }
+
         Vector3 target = leg.Ankle + step;
         // На схилі одна ступня стоїть вище за іншу
         target.y -= (slope.x * target.x + slope.z * target.z) / Mathf.Max(slope.y, 0.5f);
@@ -326,29 +461,31 @@ public class CharacterModel : MonoBehaviour
         float distance = Mathf.Max(toFoot.magnitude, Mathf.Abs(leg.Upper - leg.Lower) + 0.001f);
         Vector3 direction = toFoot.normalized;
 
-        // Коліно завжди згинається вперед
+        // Коліно згинається вперед, а в танці - куди й у танцюриста
         float along = (leg.Upper * leg.Upper - leg.Lower * leg.Lower + distance * distance) / (2f * distance);
         float bend = Mathf.Sqrt(Mathf.Max(0f, leg.Upper * leg.Upper - along * along));
-        Vector3 front = Vector3.ProjectOnPlane(new Vector3(0f, 0.25f, 1f), direction).normalized;
-        Vector3 knee = hip + direction * along + front * bend;
+        Vector3 knee = hip + direction * along + Vector3.ProjectOnPlane(front, direction).normalized * bend;
         Vector3 ankle = hip + direction * distance;
 
         leg.thigh.localPosition = hip;
-        leg.thigh.localRotation = Along(hip - knee);
+        leg.thigh.localRotation = Along(hip - knee, front);
         leg.shin.localPosition = knee;
-        leg.shin.localRotation = Along(knee - ankle);
+        leg.shin.localRotation = Along(knee - ankle, front);
         leg.foot.localPosition = ankle;
-        leg.foot.localRotation = Quaternion.FromToRotation(Vector3.up, slope) * Quaternion.Euler(pitch, 0f, 0f);
+        leg.foot.localRotation = Quaternion.FromToRotation(Vector3.up, slope) * sole;
     }
 
-    // Поворот, за якого вісь y частини дивиться вздовж up, а перед лишається попереду
-    private static Quaternion Along(Vector3 up)
+    // Поворот, за якого вісь y частини дивиться вздовж up, а перед - у бік front
+    private static Quaternion Along(Vector3 up, Vector3 front)
     {
-        return Quaternion.LookRotation(Vector3.ProjectOnPlane(new Vector3(0f, 0.25f, 1f), up), up);
+        return Quaternion.LookRotation(Vector3.ProjectOnPlane(front, up), up);
     }
+
+    // Лікоть звисає назовні й трохи назад
+    private static Vector3 ElbowSide(float side) => new Vector3(side * 0.7f, -1f, -0.4f);
 
     // Згинає руку в лікті так, щоб кисть була в точці target (відносно тулуба)
-    private void Reach(Transform upper, Transform lower, Vector3 target, float side)
+    private void Reach(Transform upper, Transform lower, Vector3 target, Vector3 elbowSide)
     {
         Vector3 shoulder = upper.localPosition;
         Vector3 toTarget = Vector3.ClampMagnitude(target - shoulder, armLength * 2f * LongestArm);
@@ -359,7 +496,7 @@ public class CharacterModel : MonoBehaviour
         float stretch = Mathf.Max(1f, distance / (armLength * 1.99f));
         float bone = armLength * stretch;
         float bend = Mathf.Sqrt(Mathf.Max(0f, bone * bone - distance * distance / 4f));
-        Vector3 down = Vector3.ProjectOnPlane(new Vector3(side * 0.7f, -1f, -0.4f), direction).normalized;
+        Vector3 down = Vector3.ProjectOnPlane(elbowSide, direction).normalized;
         Vector3 elbow = shoulder + direction * (distance / 2f) + down * bend;
 
         upper.localRotation = Quaternion.LookRotation(elbow - shoulder);

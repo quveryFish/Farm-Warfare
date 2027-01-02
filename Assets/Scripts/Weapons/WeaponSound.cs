@@ -49,7 +49,7 @@ public class WeaponSound : MonoBehaviour
 
     public void Shot(WeaponData weapon)
     {
-        Play(weapon.suppressed ? weapon.suppressedSound : weapon.shotSound, shotVolume, 1f);
+        Play(weapon.shotSound, shotVolume, 1f);
     }
 
     public void Mechanics(AudioClip clip, WeaponData weapon)

@@ -32,14 +32,66 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 37eecd5adcbe78b4280b6b0972954821, type: 2}
   - {fileID: 11400000, guid: 40409122ad8832d4c998cf37ff304b59, type: 2}
   - {fileID: 11400000, guid: 785b71bdeecff2b43ac91be5c6226982, type: 2}
+  - {fileID: 11400000, guid: d9cf1d9d6162ce741a99d44a3562c591, type: 2}
   weapons:
   - {fileID: 11400000, guid: 1b112d934e0775144bfa0f3eb975b1b4, type: 2}
+  - {fileID: 11400000, guid: 657de619b15fabb419683359d2a1c63d, type: 2}
   - {fileID: 11400000, guid: 61596d1e087754e4d840e1af192b33f2, type: 2}
+  - {fileID: 11400000, guid: 458f9dcadb91a594092b5e215da93d79, type: 2}
   - {fileID: 11400000, guid: 28ce335e62e685040ae59f764888b202, type: 2}
+  - {fileID: 11400000, guid: bf5143f07762b0a4f8c7b204c67f6b3b, type: 2}
   - {fileID: 11400000, guid: 9d22f02e307020b4fbd7846d9b1d63b6, type: 2}
   - {fileID: 11400000, guid: 64826248b202e2c4398c42c81cdab3ec, type: 2}
   - {fileID: 11400000, guid: 2588a68684a13244789904875678e319, type: 2}
+  - {fileID: 11400000, guid: de51edda484e436428436f93a6b3c35a, type: 2}
+  - {fileID: 11400000, guid: 782fbf25aa7f5714f84e279bf7df2485, type: 2}
+  - {fileID: 11400000, guid: f6ac4cce91885e04c8c87e81d415777f, type: 2}
   - {fileID: 11400000, guid: 6923de467b5b653409124ff824e50d3a, type: 2}
+  - {fileID: 11400000, guid: 950139c41f592914ab5794c47320b352, type: 2}
   - {fileID: 11400000, guid: aa6edeb0be95d984ea1bec0895ce65b0, type: 2}
+  - {fileID: 11400000, guid: 37c2280b4663e0c4a967638a11428c3e, type: 2}
   - {fileID: 11400000, guid: be354c04a8c180c4a8aff3a7786f22ea, type: 2}
   - {fileID: 11400000, guid: 906c530aebc4b194f9cda7e4fc914e11, type: 2}
+  - {fileID: 11400000, guid: 03dfedf366355264a82ccad9571c89ca, type: 2}
+  - {fileID: 11400000, guid: 3d8c3953c2d0b724dbb1265b9f8360fe, type: 2}
+  - {fileID: 11400000, guid: cb86aa1b476909548bfdfaa37a007c4e, type: 2}
+  emotes:
+  - title: Wave
+    icon: {fileID: 2800000, guid: 783e60d307425c2449dad99fe5e3257a, type: 3}
+    music: {fileID: 8300000, guid: ea09134b549662f479fe52f84ebdec6d, type: 3}
+    duration: 2.4
+  - title: Laugh
+    icon: {fileID: 2800000, guid: 689aec90b9560c14abe9e9af69432f83, type: 3}
+    music: {fileID: 0}
+    duration: 3
+  - title: Hip Hop
+    icon: {fileID: 2800000, guid: 0f1304a959ec45c478972b14a35cd604, type: 3}
+    music: {fileID: 8300000, guid: dda37b6b845717844a183dfc3b2ffdb9, type: 3}
+    duration: 0
+  - title: Twist
+    icon: {fileID: 2800000, guid: 010f82cb6b7a2af4cb55592e7d953ebe, type: 3}
+    music: {fileID: 8300000, guid: efb1090ed7114ea438348321d178b861, type: 3}
+    duration: 0
+  - title: Northern Soul
+    icon: {fileID: 2800000, guid: dd9fe32b1fa944542adb564593e9cdd4, type: 3}
+    music: {fileID: 8300000, guid: 08e14f2e89e655d45a5910071b75fafd, type: 3}
+    duration: 0
+  - title: Chicken Dance
+    icon: {fileID: 2800000, guid: fceb54098905e684d8ae780353fd6538, type: 3}
+    music: {fileID: 8300000, guid: d2d5cbc8a50f8f449acc0fa4fa4977ed, type: 3}
+    duration: 0
+  graffiti:
+  - {fileID: 2800000, guid: b627f6da57fbb7a45a4597c5f463ee62, type: 3}
+  - {fileID: 2800000, guid: beb339998c54dbc429091d9ff1939405, type: 3}
+  - {fileID: 2800000, guid: a5022eacb6014cc4f97d001ffc8119b9, type: 3}
+  - {fileID: 2800000, guid: 9a460f5e06f9c604fb235cf039dc3c8a, type: 3}
+  - {fileID: 2800000, guid: de079b3b3e8cf994aa8efa3b02fae840, type: 3}
+  - {fileID: 2800000, guid: b2a961f3c5028f041bbedc5f77914595, type: 3}
+  - {fileID: 2800000, guid: f6f9ed5172ce77e479f45a56ff558b36, type: 3}
+  - {fileID: 2800000, guid: 5f612e5e961000841b51bab0571141df, type: 3}
+  - {fileID: 2800000, guid: 963a70c123e792749939ed504da60b33, type: 3}
+  - {fileID: 2800000, guid: c0c559a6d10bf5f4a8e30a4c113ceb01, type: 3}
+  - {fileID: 2800000, guid: 2c8ae4df6ceaa9241b5e1795e654b1c3, type: 3}
+  - {fileID: 2800000, guid: a8f5f1be80f760e46b040b1657939556, type: 3}
+  graffitiMaterial: {fileID: 2100000, guid: b9cb3ef3ef6a7d2459fece26b481c6f6, type: 2}
+  spraySound: {fileID: 8300000, guid: a61e60b3d81008f4fb4324cd8d65d0cd, type: 3}

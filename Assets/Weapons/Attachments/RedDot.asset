@@ -18,7 +18,6 @@ MonoBehaviour:
   weaponPart: 
   aimFov: 62
   scoped: 0
-  suppressed: 0
   magazine: 1
   reloadTime: 1
   recoil: 1
