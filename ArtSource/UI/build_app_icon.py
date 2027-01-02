@@ -28,16 +28,16 @@ def take(blend, prefix, skip=()):
     return objects
 
 
-def skin_material():
-    mat = bpy.data.materials.new("IconPig")
+def skin_material(name="Pig"):
+    mat = bpy.data.materials.new("Icon" + name)
     mat.use_nodes = True
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     surface = nodes["Principled BSDF"]
     color = nodes.new("ShaderNodeTexImage")
-    color.image = bpy.data.images.load(os.path.join(TEXTURES, "Pig.png"))
+    color.image = bpy.data.images.load(os.path.join(TEXTURES, name + ".png"))
     color.image.alpha_mode = "CHANNEL_PACKED"  # в альфі лежить гладкість, а не прозорість
     bumps = nodes.new("ShaderNodeTexImage")
-    bumps.image = bpy.data.images.load(os.path.join(TEXTURES, "Pig_N.png"))
+    bumps.image = bpy.data.images.load(os.path.join(TEXTURES, name + "_N.png"))
     bumps.image.colorspace_settings.name = "Non-Color"
     normal = nodes.new("ShaderNodeNormalMap")
     links.new(color.outputs["Color"], surface.inputs["Base Color"])
@@ -234,4 +234,5 @@ def main():
     print("DONE")
 
 
-main()
+if __name__ == "__main__":
+    main()
