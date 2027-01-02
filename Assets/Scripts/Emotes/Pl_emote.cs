@@ -58,7 +58,7 @@ public class Pl_emote : MonoBehaviour
         vault = GetComponent<Pl_vault>();
         ability = GetComponent<Pl_ability>();
         health = GetComponent<Health>();
-        sound = EmoteSound.On(transform);
+        sound = EmoteSound.On(transform, true);
         wheelAction = inputActions.FindAction("Player/Emote", true);
         moveAction = inputActions.FindAction("Player/Move", true);
         lookAction = inputActions.FindAction("Player/Look", true);

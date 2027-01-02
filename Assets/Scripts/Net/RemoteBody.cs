@@ -59,7 +59,7 @@ public class RemoteBody : MonoBehaviour, IAffected
         capsule = GetComponent<CapsuleCollider>();
         capsuleRadius = capsule.radius;
         effects = GetComponent<WeaponEffects>();
-        emoteSound = EmoteSound.On(transform);
+        emoteSound = EmoteSound.On(transform, false);
         Health.Forward = (damage, point, direction) => player.SendHit(damage, point, direction, state.Life);
 
         armedPlace = new GameObject("Armed").transform;
